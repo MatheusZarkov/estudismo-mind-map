@@ -1,6 +1,6 @@
 {
 	"name": "estudismo-mind-map",
-	"version": "1.5.2",
+	"version": "1.5.3",
 	"description": "Explore your vault as a fluid mind map built from its folder structure.",
 	"main": "main.js",
 	"type": "module",

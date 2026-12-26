@@ -59,6 +59,11 @@ import { SearchBox } from './search-box';
 import { growFolders, styleNodes } from './styling';
 import { Toolbar } from './toolbar';
 
+/** Typed here because the types of Obsidian's moment depend on a package that may be missing. */
+function timeAgo(at: number): string {
+	return (moment as unknown as (at: number) => { fromNow(): string })(at).fromNow();
+}
+
 /** Still the first name of the plugin, so the choice made in the Page preview options stays. */
 export const HOVER_SOURCE = 'onixgraph';
 
@@ -1969,7 +1974,7 @@ export class MapSurface extends Component implements HoverParent {
 		if (entry) {
 			const details = [t('tip.notes', { count: entry.count })];
 			if (entry.folderCount > 0) details.push(t('tip.folders', { count: entry.folderCount }));
-			if (entry.modified > 0) details.push(t('tip.edited', { when: moment(entry.modified).fromNow() }));
+			if (entry.modified > 0) details.push(t('tip.edited', { when: timeAgo(entry.modified) }));
 			lines.push(details.join(' · '));
 		}
 		const tally = this.host.index.tally(node.path);

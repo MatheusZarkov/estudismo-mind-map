@@ -6,7 +6,7 @@
 
 An [Obsidian](https://obsidian.md) plugin that turns the folders you already have into a map you can open, drag, color and explore.
 
-![Obsidian 1.13+](https://img.shields.io/badge/Obsidian-1.13%2B-7c3aed) ![Version 1.5.2](https://img.shields.io/badge/version-1.5.2-22b3a6) ![License: MIT](https://img.shields.io/badge/license-MIT-4a9fe8)
+![Obsidian 1.13+](https://img.shields.io/badge/Obsidian-1.13%2B-7c3aed) ![Version 1.5.3](https://img.shields.io/badge/version-1.5.3-22b3a6) ![License: MIT](https://img.shields.io/badge/license-MIT-4a9fe8)
 
 <img src="docs/images/demo.webp" alt="Opening folders on the map, dragging a branch, then switching looks and layouts" width="100%">
 
