@@ -123,14 +123,24 @@ Folders say where a note lives. Links say what it is about. Turn on **All connec
 
 ## Get started
 
-You need Obsidian 1.13 or newer. Estudismo Mind Map is not in the community plugin list yet, so for now you add it by hand:
+You need Obsidian 1.13 or newer.
+
+1. Open [Estudismo Mind Map in the Obsidian Community directory](https://community.obsidian.md/plugins/estudismo-mind-map) and click **Add to Obsidian**.
+2. In Obsidian, choose **Install**, then **Enable**.
+3. Click the map icon in the ribbon, or run **Estudismo Mind Map: Open mind map** from the command palette.
+
+You can also right-click any folder and choose **Open in mind map** to start from there.
+
+<details>
+<summary><b>Install it by hand</b></summary>
+
+<br>
 
 1. Download `main.js`, `manifest.json` and `styles.css` from the [latest release](https://github.com/MatheusZarkov/estudismo-mind-map/releases/latest).
 2. Put the three files in `<your vault>/.obsidian/plugins/estudismo-mind-map/`. Create the folder if it is not there.
 3. In Obsidian, go to **Settings → Community plugins** and turn on **Estudismo Mind Map**.
-4. Click the map icon in the ribbon, or run **Estudismo Mind Map: Open mind map** from the command palette.
 
-You can also right-click any folder and choose **Open in mind map** to start from there.
+</details>
 
 ## Controls
 

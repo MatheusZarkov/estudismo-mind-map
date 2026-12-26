@@ -22,4 +22,4 @@ OnixGraph is now called **Estudismo Mind Map**, and your notes can tell you more
 
 The plugin has a new folder, so it counts as a new plugin. To keep your settings, copy `data.json` from `.obsidian/plugins/onixgraph/` to `.obsidian/plugins/estudismo-mind-map/`, then remove the old one. Maps inside notes keep working.
 
-**To install it**, download `main.js`, `manifest.json` and `styles.css` below and put them in `<your vault>/.obsidian/plugins/estudismo-mind-map/`. Then turn on Estudismo Mind Map in **Settings → Community plugins**. It needs Obsidian 1.13 or newer.
+**To install it**, open it in the [Obsidian Community directory](https://community.obsidian.md/plugins/estudismo-mind-map) and click **Add to Obsidian**. To do it by hand, download `main.js`, `manifest.json` and `styles.css` below and put them in `<your vault>/.obsidian/plugins/estudismo-mind-map/`. Then turn on Estudismo Mind Map in **Settings → Community plugins**. It needs Obsidian 1.13 or newer.
