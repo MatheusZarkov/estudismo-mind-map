@@ -6,7 +6,7 @@
 
 An [Obsidian](https://obsidian.md) plugin that turns the folders you already have into a map you can open, drag, color and explore.
 
-![Obsidian 1.13+](https://img.shields.io/badge/Obsidian-1.13%2B-7c3aed) ![Version 1.5.1](https://img.shields.io/badge/version-1.5.1-22b3a6) ![License: MIT](https://img.shields.io/badge/license-MIT-4a9fe8)
+![Obsidian 1.13+](https://img.shields.io/badge/Obsidian-1.13%2B-7c3aed) ![Version 1.5.2](https://img.shields.io/badge/version-1.5.2-22b3a6) ![License: MIT](https://img.shields.io/badge/license-MIT-4a9fe8)
 
 <img src="docs/images/demo.webp" alt="Opening folders on the map, dragging a branch, then switching looks and layouts" width="100%">
 
@@ -125,7 +125,7 @@ Folders say where a note lives. Links say what it is about. Turn on **All connec
 
 You need Obsidian 1.13 or newer. Estudismo Mind Map is not in the community plugin list yet, so for now you add it by hand:
 
-1. Download `main.js`, `manifest.json` and `styles.css` from the [latest release](https://github.com/MatheusZarkov/onixgraph/releases/latest).
+1. Download `main.js`, `manifest.json` and `styles.css` from the [latest release](https://github.com/MatheusZarkov/estudismo-mind-map/releases/latest).
 2. Put the three files in `<your vault>/.obsidian/plugins/estudismo-mind-map/`. Create the folder if it is not there.
 3. In Obsidian, go to **Settings → Community plugins** and turn on **Estudismo Mind Map**.
 4. Click the map icon in the ribbon, or run **Estudismo Mind Map: Open mind map** from the command palette.
@@ -321,7 +321,7 @@ No. The graph view shows how notes link to each other. Estudismo Mind Map shows 
 No. It reads the folders you have. If the map shows you something worth moving, you can do it right there.
 
 **Does it work on phones and tablets?**
-It has touch gestures and a layout for small screens, tried so far in phone and tablet sized windows on a computer. If you use it on a real device, please [tell me how it went](https://github.com/MatheusZarkov/onixgraph/issues).
+It has touch gestures and a layout for small screens, tried so far in phone and tablet sized windows on a computer. If you use it on a real device, please [tell me how it went](https://github.com/MatheusZarkov/estudismo-mind-map/issues).
 
 **Which languages does it speak?**
 English and Brazilian Portuguese, following the language of Obsidian.
@@ -343,7 +343,7 @@ npm test
 
 It is written in TypeScript and drawn on a plain canvas, with its own spring physics and no runtime dependencies.
 
-Found a bug or have an idea? [Open an issue](https://github.com/MatheusZarkov/onixgraph/issues).
+Found a bug or have an idea? [Open an issue](https://github.com/MatheusZarkov/estudismo-mind-map/issues).
 
 ## License
 

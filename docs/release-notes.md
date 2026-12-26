@@ -6,6 +6,10 @@ OnixGraph is now called **Estudismo Mind Map**, and your notes can tell you more
 - **Show all properties** lists everything the note has.
 - **Always show the balloon** keeps them open on the map, and the notes move apart to make room.
 
+**In 1.5.2**
+
+- The project has a new address: https://github.com/MatheusZarkov/estudismo-mind-map. Old links still work, and the plugin itself is the same as 1.5.1.
+
 **Fixed in 1.5.1**
 
 - **Copy map as image** no longer cuts the balloons at the edges of radial and organic maps.
