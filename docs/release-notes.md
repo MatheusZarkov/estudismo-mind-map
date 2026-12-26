@@ -1,9 +1,13 @@
-The first public release of OnixGraph: your folders, as a living mind map.
+OnixGraph is now called **Estudismo Mind Map**, and your notes can tell you more without being opened.
 
-- Four layouts: mind map, tree, radial and organic.
-- Six looks: Classic, Neon, Paper, Blueprint, Glass and Constellation, with four line styles.
-- Lenses that repaint the map by a property, a tag or a date, progress rings, and every link between notes on top of the folders.
-- Native note previews, note covers, and creating, renaming and moving right on the map.
-- Saved views, and live maps inside notes.
+**New: property balloons**
 
-To install it, download `main.js`, `manifest.json` and `styles.css` below and put them in `<your vault>/.obsidian/plugins/onixgraph/`. Then turn on OnixGraph in **Settings → Community plugins**. It needs Obsidian 1.13 or newer.
+- Choose one or more properties, such as `summary` or `date`, and point at a note to read them. No key to hold.
+- **Show all properties** lists everything the note has.
+- **Always show the balloon** keeps them open on the map, and the notes move apart to make room.
+
+**If you used OnixGraph**
+
+The plugin has a new folder, so it counts as a new plugin. To keep your settings, copy `data.json` from `.obsidian/plugins/onixgraph/` to `.obsidian/plugins/estudismo-mind-map/`, then remove the old one. Maps inside notes keep working.
+
+**To install it**, download `main.js`, `manifest.json` and `styles.css` below and put them in `<your vault>/.obsidian/plugins/estudismo-mind-map/`. Then turn on Estudismo Mind Map in **Settings → Community plugins**. It needs Obsidian 1.13 or newer.

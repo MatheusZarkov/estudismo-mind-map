@@ -3,6 +3,7 @@ import { refreshTabTitle } from '../integrations/internals';
 import type { OnixHost } from './host';
 import { MapSurface } from './surface';
 
+/** Still the first name of the plugin, so tabs that were open before the change come back. */
 export const VIEW_TYPE = 'onixgraph-view';
 
 /** A tab with the map. */

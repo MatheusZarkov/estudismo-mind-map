@@ -1,4 +1,4 @@
-/* OnixGraph */
+/* Estudismo Mind Map */
 
 .onix-view.view-content {
 	position: relative;
@@ -729,6 +729,68 @@
 	color: var(--text-normal);
 	font-weight: var(--font-medium);
 	overflow-wrap: anywhere;
+}
+
+/* Balloon with the properties of a note */
+
+.onix-tip.is-balloon {
+	padding: 7px 11px;
+	border-radius: var(--radius-l);
+}
+
+/* The half of a tilted square that sticks out of the balloon and points at the note. */
+.onix-tip.is-balloon::before {
+	content: '';
+	position: absolute;
+	top: -7px;
+	left: var(--onix-tail, 50%);
+	width: 12px;
+	height: 12px;
+	margin-left: -6px;
+	border: 1px solid var(--background-modifier-border);
+	border-width: 1px 0 0 1px;
+	background-color: var(--background-secondary);
+	clip-path: polygon(0 0, 100% 0, 0 100%);
+	transform: rotate(45deg);
+}
+
+.onix-tip.is-balloon.is-above::before {
+	top: auto;
+	bottom: -7px;
+	transform: rotate(225deg);
+}
+
+.onix-tip-rows {
+	display: grid;
+	grid-template-columns: fit-content(110px) minmax(0, 1fr);
+	gap: 3px 10px;
+}
+
+.onix-tip-title ~ .onix-tip-rows {
+	margin-top: 5px;
+	padding-top: 6px;
+	border-top: 1px solid var(--background-modifier-border);
+}
+
+.onix-tip-name,
+.onix-tip-value {
+	overflow-wrap: anywhere;
+}
+
+.onix-tip-value {
+	display: -webkit-box;
+	overflow: hidden;
+	color: var(--text-normal);
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 8;
+}
+
+.onix-tip-rows.is-long .onix-tip-value {
+	-webkit-line-clamp: 3;
+}
+
+.onix-tip-empty {
+	color: var(--text-faint);
 }
 
 .onix-empty {

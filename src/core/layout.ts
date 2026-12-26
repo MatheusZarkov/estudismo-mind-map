@@ -137,7 +137,7 @@ function gridOf(notes: MapNode[], gap: number, spacing: number, grid: MapNode[][
 	let width = 0;
 	let pitch = 0;
 	for (const note of notes) {
-		width += note.w;
+		width += note.w + note.reach;
 		pitch = Math.max(pitch, ownHalf(note) * 2 + gap);
 	}
 	const columnWidth = width / notes.length + COLUMN_GAP * spacing;
@@ -156,7 +156,7 @@ function gridOf(notes: MapNode[], gap: number, spacing: number, grid: MapNode[][
 			block.places.push({ node, x: x + lead, y, column: grid.length, lead });
 		});
 		grid.push(column);
-		x += widest + COLUMN_GAP * spacing;
+		x += widest + Math.max(...column.map((node) => node.reach)) + COLUMN_GAP * spacing;
 	}
 	return block;
 }
@@ -247,7 +247,7 @@ function arrange(parent: MapNode, mode: 'mindmap' | 'tree', options: LayoutOptio
 
 		// Whoever was moved but is still in this column takes part in the stack, with the branch it holds.
 		let widest = 0;
-		for (const { places } of blocks) for (const { node, x } of places) widest = Math.max(widest, x + node.w);
+		for (const { places } of blocks) for (const { node, x } of places) widest = Math.max(widest, x + node.w + node.reach);
 		const guests: Block[] = [];
 		for (const node of pinned) {
 			if (isAligned) {
@@ -258,6 +258,7 @@ function arrange(parent: MapNode, mode: 'mindmap' | 'tree', options: LayoutOptio
 			const x = node.homeX + (node.pin?.[0] ?? 0);
 			const y = node.homeY + (node.pin?.[1] ?? 0);
 			const from = dir * x - node.w / 2;
+			const to = from + node.w + node.reach;
 			const isNative = children.includes(node);
 			if (isNative || from + node.w > 0) {
 				node.placeX = x;
@@ -265,8 +266,8 @@ function arrange(parent: MapNode, mode: 'mindmap' | 'tree', options: LayoutOptio
 				node.column = 0;
 				node.leadTarget = 0;
 			}
-			const reach = Math.max(widest, isNative ? node.w : 0);
-			if (from >= edge + reach + 4 || from + node.w <= edge - 4) continue;
+			const reach = Math.max(widest, isNative ? node.w + node.reach : 0);
+			if (from >= edge + reach + 4 || to <= edge - 4) continue;
 			guests.push(single(node, y, node));
 		}
 		if (guests.length > 0) seat(blocks, guests, gap, isPlaced);
@@ -347,8 +348,8 @@ function makeRoom(nodes: MapNode[]): void {
 	const constraints: Constraint[] = [];
 	let front: { index: number; from: number; to: number; half: number }[] = [];
 	line.forEach((node, index) => {
-		const from = node.restX - node.w / 2 - 2;
-		const to = node.restX + node.w / 2 + 2;
+		const from = node.restX - node.w / 2 - 2 - (node.dir < 0 ? node.reach : 0);
+		const to = node.restX + node.w / 2 + 2 + (node.dir > 0 ? node.reach : 0);
 		const half = ownHalf(node);
 		for (const other of front) {
 			if (other.from < to && other.to > from) {

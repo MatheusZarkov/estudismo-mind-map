@@ -4,9 +4,12 @@ import type { SavedView } from '../settings/settings';
 import { FilterModal, NameModal } from './dialogs';
 import type { MapSurface } from './surface';
 
+/** Names of the block that draws a map inside a note. The second one is from when the plugin was called OnixGraph. */
+export const BLOCK_LANGUAGES = ['estudismo-mind-map', 'onixgraph'] as const;
+
 /** The block that draws a view inside a note. */
 export function embedCode(view: SavedView | null): string {
-	return ['```onixgraph', ...(view ? [`view: ${view.name}`] : []), 'height: 420', '```', ''].join('\n');
+	return [`\`\`\`${BLOCK_LANGUAGES[0]}`, ...(view ? [`view: ${view.name}`] : []), 'height: 420', '```', ''].join('\n');
 }
 
 /** Opens, stores and changes named maps. */

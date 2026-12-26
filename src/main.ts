@@ -10,10 +10,10 @@ import { PickModal } from './view/dialogs';
 import { MapEmbed } from './view/embed';
 import type { OnixHost } from './view/host';
 import { OnixMapView, VIEW_TYPE } from './view/map-view';
-import { embedCode } from './view/saved-views';
+import { BLOCK_LANGUAGES, embedCode } from './view/saved-views';
 import { HOVER_SOURCE, type MapState, type MapSurface } from './view/surface';
 
-export default class OnixGraphPlugin extends Plugin implements OnixHost {
+export default class MindMapPlugin extends Plugin implements OnixHost {
 	override settings!: OnixSettings;
 	index!: VaultIndex;
 	iconize!: IconizeBridge;
@@ -30,19 +30,21 @@ export default class OnixGraphPlugin extends Plugin implements OnixHost {
 		this.iconize = new IconizeBridge(this.app);
 
 		this.registerView(VIEW_TYPE, (leaf) => new OnixMapView(leaf, this));
-		// Adds OnixGraph to the core Page preview options, where Ctrl can be made optional.
+		// Adds the map to the core Page preview options, where Ctrl can be made optional.
 		this.registerHoverLinkSource(HOVER_SOURCE, { display: this.manifest.name, defaultMod: true });
 		this.addSettingTab(new OnixSettingTab(this.app, this));
 		this.addRibbonIcon('network', t('command.open'), () => void this.openMap());
 		this.registerCommands();
 		this.registerViewCommands();
-		this.registerMarkdownCodeBlockProcessor('onixgraph', (source, el, context) => {
-			context.addChild(new MapEmbed(el, this.app, this, source, (state) => void this.openTab(state)));
-		});
+		for (const language of BLOCK_LANGUAGES) {
+			this.registerMarkdownCodeBlockProcessor(language, (source, el, context) => {
+				context.addChild(new MapEmbed(el, this.app, this, source, (state) => void this.openTab(state)));
+			});
+		}
 
 		this.registerEvent(
 			this.app.workspace.on('file-menu', (menu, file, source) => {
-				if (!(file instanceof TFolder) || source === 'onixgraph-context-menu') return;
+				if (!(file instanceof TFolder) || source === 'mind-map-context-menu') return;
 				menu.addItem((item) =>
 					item
 						.setSection('open')
@@ -215,9 +217,10 @@ export default class OnixGraphPlugin extends Plugin implements OnixHost {
 		const readsContent = (rule: Rule) => rule.field === 'property' || rule.field === 'tag';
 		const onMetadata = () => {
 			const matters = looks().some(
-				({ exclude, colorRules, lens, progress, connections, covers }) =>
+				({ exclude, colorRules, lens, progress, connections, covers, balloonPinned }) =>
 					connections ||
 					covers ||
+					balloonPinned ||
 					lens !== null ||
 					progress !== 'off' || exclude.some(readsContent) || colorRules.some(readsContent),
 			);

@@ -2,7 +2,7 @@ import { type App, PluginSettingTab, type Setting, type SettingDefinitionItem } 
 import { createRule } from '../core/rules';
 import { t } from '../i18n';
 import { getPropertyNames, getPropertyValues, openSettingsTab } from '../integrations/internals';
-import type OnixGraphPlugin from '../main';
+import type MindMapPlugin from '../main';
 import { PALETTES, SWATCHES, THEME_PALETTE } from '../render/color';
 import { renderRule } from './rule-row';
 import { ALIGNMENTS, backdropOf, LAYOUT_MODES, LINE_STYLES, type OnixSettings, SKINS } from './settings';
@@ -25,7 +25,7 @@ const FILTER_KEYS = new Set<string>([
 export class OnixSettingTab extends PluginSettingTab {
 	constructor(
 		app: App,
-		private readonly plugin: OnixGraphPlugin,
+		private readonly plugin: MindMapPlugin,
 	) {
 		super(app, plugin);
 		this.icon = 'network';
@@ -45,11 +45,20 @@ export class OnixSettingTab extends PluginSettingTab {
 	}
 
 	/** A text option that suggests what already exists in the vault. */
-	private suggest(setting: Setting, key: 'progressKey' | 'progressDone', options: () => string[]): void {
+	private suggest(
+		setting: Setting,
+		key: 'progressKey' | 'progressDone' | 'balloonKeys',
+		options: () => string[],
+		{ isList = false, placeholder = '', isDisabled = false } = {},
+	): void {
 		setting.addText((text) => {
 			const update = (value: string) => this.setControlValue(key, value);
-			text.setValue(this.plugin.settings[key]).onChange(update);
-			new TextSuggest(this.app, text.inputEl, options, update);
+			text
+				.setPlaceholder(placeholder)
+				.setValue(this.plugin.settings[key])
+				.setDisabled(isDisabled)
+				.onChange(update);
+			new TextSuggest(this.app, text.inputEl, options, update, isList);
 		});
 	}
 
@@ -162,6 +171,41 @@ export class OnixSettingTab extends PluginSettingTab {
 						name: t('settings.chunk'),
 						desc: t('settings.chunk.desc'),
 						control: { type: 'slider', key: 'chunk', min: 5, max: 100, step: 5 },
+					},
+				],
+			},
+			{
+				type: 'group',
+				heading: t('settings.balloons'),
+				items: [
+					{
+						name: t('settings.balloon-keys'),
+						desc: t('settings.balloon-keys.desc'),
+						render: (setting) => {
+							setting.setDisabled(settings.balloonAll);
+							this.suggest(setting, 'balloonKeys', () => getPropertyNames(this.app), {
+								isList: true,
+								placeholder: t('settings.balloon-keys.example'),
+								isDisabled: settings.balloonAll,
+							});
+						},
+					},
+					{
+						name: t('settings.balloon-all'),
+						desc: t('settings.balloon-all.desc'),
+						render: (setting) => {
+							setting.addToggle((toggle) =>
+								toggle.setValue(settings.balloonAll).onChange((value) => {
+									this.setControlValue('balloonAll', value);
+									this.update();
+								}),
+							);
+						},
+					},
+					{
+						name: t('settings.balloon-pinned'),
+						desc: t('settings.balloon-pinned.desc'),
+						control: { type: 'toggle', key: 'balloonPinned' },
 					},
 				],
 			},

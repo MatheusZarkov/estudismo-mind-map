@@ -1,12 +1,12 @@
 <div align="center">
 
-# OnixGraph
+# Estudismo Mind Map
 
 **Your folders, as a living mind map.**
 
 An [Obsidian](https://obsidian.md) plugin that turns the folders you already have into a map you can open, drag, color and explore.
 
-![Obsidian 1.13+](https://img.shields.io/badge/Obsidian-1.13%2B-7c3aed) ![Version 1.4.1](https://img.shields.io/badge/version-1.4.1-22b3a6) ![License: MIT](https://img.shields.io/badge/license-MIT-4a9fe8)
+![Obsidian 1.13+](https://img.shields.io/badge/Obsidian-1.13%2B-7c3aed) ![Version 1.5.0](https://img.shields.io/badge/version-1.5.0-22b3a6) ![License: MIT](https://img.shields.io/badge/license-MIT-4a9fe8)
 
 <img src="docs/images/demo.webp" alt="Opening folders on the map, dragging a branch, then switching looks and layouts" width="100%">
 
@@ -18,7 +18,7 @@ An [Obsidian](https://obsidian.md) plugin that turns the folders you already hav
 
 You spent years putting notes into folders. Then you open the file list and all you see is a list.
 
-OnixGraph draws that structure instead. Every folder is a branch, every note is a leaf, and nothing needs to be tagged, linked or set up first. Click to open a branch, point at a note to read it, drag things around until the map looks the way you think.
+Estudismo Mind Map draws that structure instead. Every folder is a branch, every note is a leaf, and nothing needs to be tagged, linked or set up first. Click to open a branch, point at a note to read it, drag things around until the map looks the way you think.
 
 <img src="docs/images/overview.webp" alt="A vault called Field Notes drawn as a mind map, with a soft area of color behind each main branch" width="100%">
 
@@ -105,6 +105,10 @@ Folders say where a note lives. Links say what it is about. Turn on **All connec
 
 <img src="docs/images/preview.webp" alt="A native Obsidian preview of the note Kyoto, opened from the map" width="100%">
 
+**See what matters at a glance.** Choose a property, such as a summary or a date, and it shows up in a balloon when you point at a note. No key to hold. Or keep every balloon open and read a whole folder at once.
+
+<img src="docs/images/balloons.webp" alt="A Travel folder where every note has a balloon beside it with its summary and its date" width="100%">
+
 **Build as you think.** `Tab` creates something inside the selected node, `Enter` creates something next to it, `F2` renames. They are real notes and folders, not drawings.
 
 <img src="docs/images/create.webp" alt="Typing the name of a new note directly on the map" width="100%">
@@ -119,12 +123,12 @@ Folders say where a note lives. Links say what it is about. Turn on **All connec
 
 ## Get started
 
-You need Obsidian 1.13 or newer. OnixGraph is not in the community plugin list yet, so for now you add it by hand:
+You need Obsidian 1.13 or newer. Estudismo Mind Map is not in the community plugin list yet, so for now you add it by hand:
 
 1. Download `main.js`, `manifest.json` and `styles.css` from the [latest release](https://github.com/MatheusZarkov/onixgraph/releases/latest).
-2. Put the three files in `<your vault>/.obsidian/plugins/onixgraph/`. Create the folder if it is not there.
-3. In Obsidian, go to **Settings → Community plugins** and turn on **OnixGraph**.
-4. Click the map icon in the ribbon, or run **OnixGraph: Open mind map** from the command palette.
+2. Put the three files in `<your vault>/.obsidian/plugins/estudismo-mind-map/`. Create the folder if it is not there.
+3. In Obsidian, go to **Settings → Community plugins** and turn on **Estudismo Mind Map**.
+4. Click the map icon in the ribbon, or run **Estudismo Mind Map: Open mind map** from the command palette.
 
 You can also right-click any folder and choose **Open in mind map** to start from there.
 
@@ -136,6 +140,7 @@ You can also right-click any folder and choose **Open in mind map** to start fro
 | Focus on a folder | Double-click, or `Ctrl/Cmd` + click |
 | Go back | Use the trail at the top of the map |
 | Open a note | Click (`Ctrl/Cmd` + click for a new tab) |
+| Read the properties of a note | Hover, after choosing them in the settings |
 | Preview a note | `Ctrl/Cmd` + hover, or select it and press `Space` |
 | Search | `Ctrl/Cmd` + `F`, or `/` |
 | Create inside, create beside | `Tab`, `Enter` |
@@ -167,7 +172,7 @@ A view keeps the focused folder, layout, filters, lens, colors and look under a 
 <br>
 
 ````markdown
-```onixgraph
+```estudismo-mind-map
 folder: Projects
 layout: mindmap
 depth: 2
@@ -205,7 +210,7 @@ If you would rather have `Enter` open the selected note, turn off **Create and r
 
 <br>
 
-In **Settings → OnixGraph → Hidden notes and folders**, add a filter by property, folder, name or tag. For a property such as `status`, pick a condition and type the value. Names and values from your vault are suggested as you type, and every filter shows how many items it reaches.
+In **Settings → Estudismo Mind Map → Hidden notes and folders**, add a filter by property, folder, name or tag. For a property such as `status`, pick a condition and type the value. Names and values from your vault are suggested as you type, and every filter shows how many items it reaches.
 
 Files and folders you excluded in **Settings → Files and links** stay out of the map too.
 
@@ -221,11 +226,25 @@ If you choose a line style yourself, it stays when you change looks, until you p
 </details>
 
 <details>
+<summary><b>Property balloons</b></summary>
+
+<br>
+
+In **Settings → Estudismo Mind Map → Properties of the notes**, type the properties you want to read. Names from your vault are suggested as you type, and commas separate more than one. Point at a note and they show up in a balloon.
+
+- **Show all properties** lists everything the note has, even what is empty.
+- **Always show the balloon** keeps them open on the map. In the mind map and tree layouts, the notes move apart to make room. In the radial and organic layouts, a balloon shows where it covers nothing, so zoom in to see more of them.
+
+Balloons on the map cut long texts short. Point at the note to read the rest.
+
+</details>
+
+<details>
 <summary><b>Covers</b></summary>
 
 <br>
 
-Turn on **Note covers** in the appearance panel. OnixGraph looks for an image in properties such as `cover`, `image`, `poster` and `banner`, and you can change that list in the settings. It reads links such as `[[photo.png]]`, file paths and, if you allow it, web addresses. While the map shows attachments, images show themselves.
+Turn on **Note covers** in the appearance panel. Estudismo Mind Map looks for an image in properties such as `cover`, `image`, `poster` and `banner`, and you can change that list in the settings. It reads links such as `[[photo.png]]`, file paths and, if you allow it, web addresses. While the map shows attachments, images show themselves.
 
 </details>
 
@@ -258,7 +277,7 @@ A note that links to everything, such as an index, makes every other note look l
 
 <br>
 
-Previews come from the **Page preview** core plugin. To see them just by hovering, go to **Settings → Page preview** and turn off the key requirement for OnixGraph.
+Previews come from the **Page preview** core plugin. To see them just by hovering, go to **Settings → Page preview** and turn off the key requirement for Estudismo Mind Map.
 
 </details>
 
@@ -267,7 +286,7 @@ Previews come from the **Page preview** core plugin. To see them just by hoverin
 
 <br>
 
-If you use the [Iconize](https://github.com/FlorianWoelki/obsidian-iconize) plugin, its icons and colors show up on the map, as in the pictures on this page. Without it, OnixGraph uses simple folder icons.
+If you use the [Iconize](https://github.com/FlorianWoelki/obsidian-iconize) plugin, its icons and colors show up on the map, as in the pictures on this page. Without it, Estudismo Mind Map uses simple folder icons.
 
 </details>
 
@@ -284,19 +303,19 @@ In tests on a desktop computer, a map with almost 5,000 open nodes ran at around
 
 ## Your files stay yours
 
-- **Nothing is collected.** OnixGraph has no analytics and no account.
+- **Nothing is collected.** Estudismo Mind Map has no analytics and no account.
 - **No network by default.** The only thing that can use the network is **Download covers from the web**, which is off until you turn it on. When it is on, the map downloads the images whose web addresses are in the cover properties of your notes, straight from the sites they point to.
 - **Your notes are not edited.** Colors, positions, views and filters live in the plugin's own data file. The one thing written into a note is the map block, when you run **Insert map in the note**.
 - **Files change only when you ask.** They are created, renamed or moved with `Tab`, `Enter`, `F2`, the right-click menu, or `Shift` + drag, which has an undo button right after. The keyboard and drag actions can be turned off.
 - **Links are handled by Obsidian.** Renaming and moving update the links in other notes according to your own choice in **Settings → Files and links**.
 - **Obsidian's own file actions**, such as delete, are also in the right-click menu.
 - **Copy map as image** writes an image to your clipboard.
-- With Iconize installed, OnixGraph reads its settings and icon files. It never changes them.
+- With Iconize installed, Estudismo Mind Map reads its settings and icon files. It never changes them.
 
 ## Questions
 
 **Does it replace the graph view?**
-No. The graph view shows how notes link to each other. OnixGraph shows where they live, and can draw the links on top.
+No. The graph view shows how notes link to each other. Estudismo Mind Map shows where they live, and can draw the links on top.
 
 **Do I have to reorganize my vault?**
 No. It reads the folders you have. If the map shows you something worth moving, you can do it right there.
@@ -306,6 +325,9 @@ It has touch gestures and a layout for small screens, tried so far in phone and 
 
 **Which languages does it speak?**
 English and Brazilian Portuguese, following the language of Obsidian.
+
+**I used it when it was called OnixGraph. What do I do?**
+Copy `data.json` from `.obsidian/plugins/onixgraph/` to `.obsidian/plugins/estudismo-mind-map/` to keep your settings, then remove the old plugin. Maps inside notes keep working.
 
 ## Development
 

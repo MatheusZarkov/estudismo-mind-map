@@ -1,4 +1,5 @@
 import { Menu, Platform, setIcon, setTooltip, Setting } from 'obsidian';
+import { hasBalloons } from '../core/properties';
 import { t } from '../i18n';
 import { PALETTES } from '../render/color';
 import { linesOf } from '../render/skins';
@@ -315,6 +316,7 @@ export class Toolbar {
 		toggle(t('panel.size-by-count'), 'sizeByCount', 'look', true);
 		toggle(t('panel.covers'), 'covers', 'look', true);
 		toggle(t('panel.sparks'), 'sparks', 'look');
+		if (hasBalloons(settings)) toggle(t('panel.balloons'), 'balloonPinned', 'look', true);
 		toggle(t('panel.notes'), 'showNotes', 'filters');
 		toggle(t('panel.attachments'), 'showAttachments', 'filters');
 		if (!Platform.isPhone) toggle(t('panel.minimap'), 'showMinimap', 'look');

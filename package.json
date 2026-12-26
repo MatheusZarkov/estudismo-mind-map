@@ -1,6 +1,6 @@
 {
-	"name": "onixgraph",
-	"version": "1.4.1",
+	"name": "estudismo-mind-map",
+	"version": "1.5.0",
 	"description": "Explore your vault as a fluid mind map built from its folder structure.",
 	"main": "main.js",
 	"type": "module",

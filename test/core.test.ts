@@ -9,9 +9,11 @@ import { type MapLink, placeLinks, readLinks } from '../src/core/links';
 import { MapModel, type ModelInput } from '../src/core/model';
 import type { MapNode } from '../src/core/node';
 import { Physics, type PhysicsInput } from '../src/core/physics';
+import { hasBalloons, type PropertyRow, propertyRows, readable } from '../src/core/properties';
 import { createRule, type Facts, matchesRule, type Rule } from '../src/core/rules';
 import { VaultIndex } from '../src/core/vault-index';
 import { IconizeBridge, isEmoji } from '../src/integrations/iconize';
+import { floatingPlaces, layoutBalloon, wrap } from '../src/render/balloons';
 import { contrastBetween, contrastOn, toHex, toRgb } from '../src/render/color';
 import type { Theme } from '../src/render/theme';
 import { addressOf, coverOf } from '../src/render/covers';
@@ -1047,4 +1049,126 @@ test('a folder excluded in Obsidian leaves the map with everything inside', () =
 	settings.respectExcluded = false;
 	index.rebuild();
 	assert.deepEqual(index.get('/')?.folders.map((folder) => folder.path).sort(), ['Attachments', 'Keep']);
+});
+
+const words = { yes: 'yes', no: 'no' };
+/** Every letter 6 wide, so the tests know what fits. */
+const letters = (text: string) => Array.from(text).length * 6;
+const balloonOf = (rows: PropertyRow[], isAll = false) => layoutBalloon(rows, { textSize: 1, isAll, empty: 'empty', widthOf: letters });
+
+test('balloons: values are written the way people read them', () => {
+	assert.equal(readable('[[Areas/Health/Sleep.md|Sleep well]] and [[Areas/Food#Lunch]]', words), 'Sleep well and Food');
+	assert.equal(readable('[the site](https://example.com/a)', words), 'the site');
+	assert.equal(readable(['a', null, '[[b]]', ''], words), 'a, b');
+	assert.equal(readable('one\n  two', words), 'one two');
+	assert.equal(readable('24-09-2026', words), '24-09-2026');
+	assert.deepEqual([true, false, 0, null, undefined].map((value) => readable(value, words)), ['yes', 'no', '0', '', '']);
+	assert.equal(readable({ a: 1 }, words), '{"a":1}');
+	assert.equal(readable('array[0][1] and 2 [x]', words), 'array[0][1] and 2 [x]');
+});
+
+test('balloons: the chosen properties, or all of them', () => {
+	const frontmatter = { Resumo: 'A note about life', data: '24-09-2026', tags: null, position: { start: {}, end: {} } };
+	const names = (balloonKeys: string, balloonAll = false) =>
+		propertyRows(frontmatter, { balloonKeys, balloonAll }, words).map((row) => row.name);
+	assert.deepEqual(propertyRows(frontmatter, { balloonKeys: 'resumo', balloonAll: false }, words), [{ name: 'Resumo', value: 'A note about life' }]);
+	assert.deepEqual(names('data, resumo, data,'), ['data', 'Resumo']);
+	assert.deepEqual(names('tags, missing'), []);
+	assert.deepEqual(names('', true), ['Resumo', 'data', 'tags']);
+	assert.deepEqual(names('data', true), ['Resumo', 'data', 'tags']);
+	assert.deepEqual(propertyRows(null, { balloonKeys: '', balloonAll: true }, words), []);
+	assert.deepEqual(names('constructor, toString'), []);
+	assert.ok(!hasBalloons({ balloonKeys: ' , ', balloonAll: false }));
+	assert.ok(hasBalloons({ balloonKeys: '', balloonAll: true }));
+});
+
+test('balloons: long texts wrap between words and say when something is missing', () => {
+	assert.deepEqual(wrap('one two three', 48, 3, letters), { lines: ['one two', 'three'], isCut: false });
+	assert.deepEqual(wrap('one two three four', 48, 2, letters), { lines: ['one two', 'three f…'], isCut: true });
+	assert.deepEqual(wrap('abcdefghijkl', 30, 3, letters), { lines: ['abcde', 'fghij', 'kl'], isCut: false });
+	assert.deepEqual(wrap('🙂🙂🙂', 12, 2, letters), { lines: ['🙂🙂', '🙂'], isCut: false });
+	assert.deepEqual(wrap('', 30, 3, letters), { lines: [], isCut: false });
+	assert.ok(wrap('x '.repeat(5000), 90, 3, letters).isCut);
+	// Too narrow for anything still ends, one letter at a time.
+	assert.equal(wrap('abc', 1, 9, letters).lines.join(''), 'abc');
+
+	const short = balloonOf([{ name: 'data', value: '24-09-2026' }]);
+	const long = balloonOf([{ name: 'resumo', value: 'word '.repeat(60).trim() }]);
+	assert.ok(!short.isCut && short.lines.length === 1 && short.lines[0]?.y === 0);
+	assert.ok(long.isCut && long.lines.length === 3 && long.h > short.h);
+	const many = balloonOf(Array.from({ length: 20 }, (_, i) => ({ name: `key ${i}`, value: i ? 'x' : '' })), true);
+	assert.ok(many.isCut);
+	assert.equal(many.lines.at(-1)?.value, '+8');
+	assert.deepEqual([many.lines[0]?.value, many.lines[0]?.isFaint], ['empty', true]);
+	for (const { lines, h } of [short, long, many]) for (const { y } of lines) assert.ok(Math.abs(y) < h / 2);
+});
+
+for (const layout of ['mindmap', 'tree'] as const) {
+	for (const align of ALIGNMENTS) {
+		for (const columns of [false, true]) {
+			test(`balloons, ${layout}, ${align}${columns ? ', columns' : ''}: always open, they cover nothing`, () => {
+				const { model, settings } = open(vault(big(2, columns ? 40 : 6, 2)), layout);
+				Object.assign(settings, { align, columns });
+				const dress = (isOn: boolean) => {
+					model.order.forEach((node, i) => {
+						size(node, layout);
+						node.halo = 0;
+						node.balloon = isOn && node.kind === 'note' && i % 3 > 0 ? balloonOf([{ name: 'resumo', value: 'word '.repeat((i % 5) * 9 + 1).trim() }]) : null;
+						if (node.balloon) node.halo = Math.max(0, (node.balloon.h - node.h) / 2);
+					});
+					applyLayout(model.root!, layout, { spacing: 0.6, columns, align });
+				};
+				const covered = () => {
+					const boxes = model.order.map((node) => {
+						const { x, y } = restingPosition(node, layout);
+						return { from: x - node.w / 2 - (node.dir < 0 ? node.reach : 0), to: x + node.w / 2 + (node.dir > 0 ? node.reach : 0), top: y - node.h / 2 - node.halo, bottom: y + node.h / 2 + node.halo };
+					});
+					let count = 0;
+					boxes.forEach((a, i) => boxes.slice(i + 1).forEach((b) => {
+						if (a.from < b.to - 0.5 && b.from < a.to - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5) count++;
+					}));
+					return count;
+				};
+				dress(true);
+				assert.equal(covered(), 0);
+				// A branch taken by hand into the space of another one makes room for the balloons too.
+				const moved = model.order.find((node) => node.isFolder && node.depth === 2)!;
+				moved.pin = [40, 160];
+				dress(true);
+				assert.equal(covered(), 0);
+				moved.pin = null;
+				dress(false);
+				const plain = model.order.map((node) => [node.tx, node.ty]);
+				assert.deepEqual(model.order.map((node) => node.reach), model.order.map(() => 0));
+				dress(true);
+				dress(false);
+				assert.deepEqual(model.order.map((node) => [node.tx, node.ty]), plain);
+			});
+		}
+	}
+}
+
+test('balloons: the ones that float never cover their own note', () => {
+	const { model } = open(vault({ A: { 'a long name for a note.md': null } }), 'radial');
+	const node = model.order.at(-1)!;
+	const balloon = balloonOf([{ name: 'resumo', value: 'word '.repeat(40).trim() }]);
+	const touches = (place: { x: number; y: number; unit: number }, box: { x: number; y: number; w: number; h: number }) =>
+		Math.abs(place.x - box.x) < (balloon.w * place.unit + box.w) / 2 - 0.01 && Math.abs(place.y - box.y) < (balloon.h * place.unit + box.h) / 2 - 0.01;
+	for (const unit of [0.4, 1, 2]) {
+		const name = { x: 0, y: 14 + 8, w: node.textWidth, h: 16 };
+		for (const place of floatingPlaces(node, balloon, { unit, name: { top: 14, bottom: 30 }, ray: null })) {
+			assert.ok(!touches(place, { x: 0, y: 0, w: node.w, h: node.h }) && !touches(place, name), JSON.stringify(place));
+		}
+		for (let angle = -3; angle < 3.2; angle += 0.1) {
+			const end = node.badge / 2 + 6 + node.textWidth;
+			const [first] = floatingPlaces(node, balloon, { unit, name: { top: 14, bottom: 30 }, ray: { angle, end } });
+			assert.ok(first && !touches(first, { x: Math.cos(angle) * end, y: Math.sin(angle) * end, w: 1, h: 1 }), String(angle));
+		}
+	}
+});
+
+test('balloons: off by default, and they travel with views', () => {
+	const old = hydrateSettings({ palette: 'neon' });
+	assert.deepEqual([old.balloonKeys, old.balloonAll, old.balloonPinned], ['', false, false]);
+	for (const key of ['balloonKeys', 'balloonAll', 'balloonPinned'] as const) assert.ok(LOOK_KEYS.includes(key), key);
 });

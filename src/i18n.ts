@@ -70,6 +70,7 @@ const en = {
 	'panel.size-by-count': 'Size by content',
 	'panel.covers': 'Note covers',
 	'panel.sparks': 'Light on the lines',
+	'panel.balloons': 'Always show properties',
 	'panel.more': 'All options',
 
 	'node.more': '{count} more',
@@ -97,6 +98,9 @@ const en = {
 	'tip.unlinked': 'Notes without links: {count}',
 	'tip.move': 'Release to move into {name}',
 	'tip.hold-shift': 'Hold Shift to move into {name}',
+	'balloon.yes': 'yes',
+	'balloon.no': 'no',
+	'balloon.empty': 'empty',
 
 	'search.placeholder': 'Find a note or folder',
 	'search.empty': 'Nothing found',
@@ -191,7 +195,7 @@ const en = {
 	'settings.initial-depth.desc': 'How many folder levels are open in a new map.',
 	'settings.preview': 'Note preview',
 	'settings.preview.desc':
-		'Hold Ctrl (or Cmd on macOS) over a note to preview it. To preview without the key, turn it off for OnixGraph in the Page preview options.',
+		'Hold Ctrl (or Cmd on macOS) over a note to preview it. To preview without the key, turn it off for Estudismo Mind Map in the Page preview options.',
 	'settings.preview.button': 'Page preview options',
 
 	'settings.filters': 'Hidden notes and folders',
@@ -253,6 +257,16 @@ const en = {
 	'settings.covers.desc': 'Notes with an image in their properties show it on the map.',
 	'settings.cover-keys': 'Properties with the cover',
 	'settings.cover-keys.desc': 'Separate them with commas. The first one with an image is used.',
+	'settings.balloons': 'Properties of the notes',
+	'settings.balloon-keys': 'Properties in the balloon',
+	'settings.balloon-keys.desc':
+		'Point at a note, without holding any key, to read them. Separate more than one with commas.',
+	'settings.balloon-keys.example': 'summary, date',
+	'settings.balloon-all': 'Show all properties',
+	'settings.balloon-all.desc': 'The balloon lists everything in the properties of the note, even what is empty.',
+	'settings.balloon-pinned': 'Always show the balloon',
+	'settings.balloon-pinned.desc':
+		'Every note keeps its balloon open on the map, with no need to point at it. It needs a property chosen above, or all of them.',
 	'settings.web-covers': 'Download covers from the web',
 	'settings.web-covers.desc':
 		'When a cover is a web address, the map downloads the image from that site. When off, only images in your vault are shown.',
@@ -384,6 +398,7 @@ const pt: Record<TextKey, string> = {
 	'panel.size-by-count': 'Tamanho pelo conteúdo',
 	'panel.covers': 'Capas nas notas',
 	'panel.sparks': 'Luz nas linhas',
+	'panel.balloons': 'Propriedades sempre à vista',
 	'panel.more': 'Todas as opções',
 
 	'node.more': 'mais {count}',
@@ -411,6 +426,9 @@ const pt: Record<TextKey, string> = {
 	'tip.unlinked': 'Notas sem link: {count}',
 	'tip.move': 'Solte para mover para {name}',
 	'tip.hold-shift': 'Segure Shift para mover para {name}',
+	'balloon.yes': 'sim',
+	'balloon.no': 'não',
+	'balloon.empty': 'vazio',
 
 	'search.placeholder': 'Buscar nota ou pasta',
 	'search.empty': 'Nada encontrado',
@@ -505,7 +523,7 @@ const pt: Record<TextKey, string> = {
 	'settings.initial-depth.desc': 'Quantos níveis de pastas já vêm abertos em um mapa novo.',
 	'settings.preview': 'Pré-visualização',
 	'settings.preview.desc':
-		'Segure Ctrl (ou Cmd no macOS) sobre uma nota para ver o conteúdo. Para ver sem a tecla, desligue a exigência do OnixGraph nas opções de Espiar página.',
+		'Segure Ctrl (ou Cmd no macOS) sobre uma nota para ver o conteúdo. Para ver sem a tecla, desligue a exigência do Estudismo Mind Map nas opções de Espiar página.',
 	'settings.preview.button': 'Opções de pré-visualização',
 
 	'settings.filters': 'Notas e pastas escondidas',
@@ -567,6 +585,16 @@ const pt: Record<TextKey, string> = {
 	'settings.covers.desc': 'Notas com uma imagem nas propriedades mostram essa imagem no mapa.',
 	'settings.cover-keys': 'Propriedades com a capa',
 	'settings.cover-keys.desc': 'Separe com vírgulas. Vale a primeira que tiver uma imagem.',
+	'settings.balloons': 'Propriedades das notas',
+	'settings.balloon-keys': 'Propriedades no balão',
+	'settings.balloon-keys.desc':
+		'Passe o mouse em cima de uma nota, sem segurar tecla nenhuma, para ler. Para mais de uma, separe com vírgulas.',
+	'settings.balloon-keys.example': 'resumo, data',
+	'settings.balloon-all': 'Mostrar todas as propriedades',
+	'settings.balloon-all.desc': 'O balão lista tudo o que está nas propriedades da nota, até o que está vazio.',
+	'settings.balloon-pinned': 'Sempre mostrar o balão',
+	'settings.balloon-pinned.desc':
+		'Cada nota fica com o balão aberto no mapa, sem precisar passar o mouse. Precisa de uma propriedade escolhida acima, ou de todas.',
 	'settings.web-covers': 'Baixar capas da internet',
 	'settings.web-covers.desc':
 		'Quando a capa é um endereço da internet, o mapa baixa a imagem daquele site. Desligado, só aparecem imagens do seu cofre.',

@@ -2,12 +2,14 @@ import { type App, TFile } from 'obsidian';
 import { leadingGroup, type LensReading } from '../core/lens';
 import type { MapModel } from '../core/model';
 import type { MapNode } from '../core/node';
+import { hasBalloons, splitKeys } from '../core/properties';
 import { matchesRule } from '../core/rules';
 import { factsFor } from '../core/vault-index';
 import { isEmoji } from '../integrations/iconize';
 import { mix, PALETTES, THEME_PALETTE, toHex, toRgb } from '../render/color';
 import { coverOf } from '../render/covers';
 import type { Theme } from '../render/theme';
+import { rowsOf } from './balloon-rows';
 import type { OnixHost } from './host';
 
 const EXTENSION_ICONS: Record<string, string> = {
@@ -51,6 +53,7 @@ export function styleNodes(
 	const wantsIconize = iconize.available && (settings.useIconize || settings.useIconizeColors);
 	if (wantsIconize) iconize.refresh();
 	const coverKeys = settings.covers ? splitKeys(settings.coverKeys) : [];
+	const pinsBalloons = settings.balloonPinned && hasBalloons(settings);
 
 	for (const node of model.order) {
 		const isItem = node.kind !== 'more' && node.file !== null;
@@ -70,6 +73,7 @@ export function styleNodes(
 
 		node.cover =
 			settings.covers && node.file instanceof TFile ? coverOf(app, node.file, coverKeys, settings.webCovers) : null;
+		node.rows = pinsBalloons && node.file instanceof TFile ? rowsOf(app, node.file, settings) : null;
 		node.icon = null;
 		if (settings.useIconize && custom.name) {
 			node.icon = { id: isEmoji(custom.name) ? `emoji:${custom.name}` : custom.name };
@@ -126,13 +130,6 @@ export function growFolders(nodes: MapNode[], isOn: boolean): void {
 		const isMeasured = isOn && node.isFolder && node.depth > 0;
 		node.growth = isMeasured ? 0.86 + 0.84 * Math.sqrt(node.count / heaviest) : 1;
 	}
-}
-
-function splitKeys(text: string): string[] {
-	return text
-		.split(',')
-		.map((key) => key.trim().toLowerCase())
-		.filter((key) => key !== '');
 }
 
 /** With a lens on, color means one thing only: the group each note belongs to. */

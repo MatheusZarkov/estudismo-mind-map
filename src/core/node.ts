@@ -1,9 +1,14 @@
 import type { TAbstractFile, TFile } from 'obsidian';
+import type { Balloon } from '../render/balloons';
 import type { RGB } from '../render/color';
 import type { LayoutMode, Offset } from '../settings/settings';
+import type { PropertyRow } from './properties';
 
 /** A `draft` is the place being held for an item that is still getting its name. */
 export type NodeKind = 'folder' | 'note' | 'file' | 'more' | 'draft';
+
+/** Between a node and its balloon, tail included. */
+export const BALLOON_GAP = 11;
 
 export interface IconRef {
 	/** Iconize icon name, a Lucide id prefixed with `lucide:`, or an emoji prefixed with `emoji:`. */
@@ -113,6 +118,15 @@ export class MapNode {
 	/** Whether the color was chosen for this item instead of being derived. */
 	ownColor = false;
 	icon: IconRef | null = null;
+	/** Properties that stay on the map, and the balloon made with them. */
+	rows: PropertyRow[] | null = null;
+	balloon: Balloon | null = null;
+	/** The layout keeps no room for it, so it only shows where the map is free. */
+	balloonFloats = false;
+	/** Whether it found a spot, how much of it shows, and which spot. */
+	balloonVisible = false;
+	balloonAlpha = 0;
+	balloonSpot = 0;
 	/** Image of a note: a file of the vault, or an address on the web. */
 	cover: TFile | string | null = null;
 	/** Strength given by the lens: old or unclassified notes fade back. */
@@ -139,6 +153,15 @@ export class MapNode {
 	/** Radius used by the round layouts. */
 	get radius(): number {
 		return this.badge / 2;
+	}
+
+	/** Room taken by the balloon beside the node, on the side away from the parent. */
+	get reach(): number {
+		return this.balloon && !this.balloonFloats ? BALLOON_GAP + this.balloon.w : 0;
+	}
+
+	get balloonTarget(): number {
+		return this.balloon && this.balloonVisible ? 1 : 0;
 	}
 
 	get isFolder(): boolean {

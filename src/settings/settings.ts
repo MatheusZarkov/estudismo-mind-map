@@ -45,6 +45,9 @@ export const LOOK_KEYS = [
 	'backdropSkin',
 	'regions',
 	'covers',
+	'balloonKeys',
+	'balloonAll',
+	'balloonPinned',
 	'sizeByCount',
 	'showNotes',
 	'showAttachments',
@@ -83,6 +86,12 @@ export interface OnixSettings {
 	coverKeys: string;
 	/** Covers that live on the web are only downloaded when asked for. */
 	webCovers: boolean;
+	/** Properties shown in the balloon of a note, separated by commas. */
+	balloonKeys: string;
+	/** The balloon shows every property, whatever is listed above. */
+	balloonAll: boolean;
+	/** Balloons stay on the map, instead of waiting for the pointer. */
+	balloonPinned: boolean;
 	spacing: number;
 	nodeSize: number;
 	textSize: number;
@@ -153,6 +162,9 @@ export const DEFAULT_SETTINGS: OnixSettings = {
 	covers: false,
 	coverKeys: 'cover, capa, image, imagem, poster, banner',
 	webCovers: false,
+	balloonKeys: '',
+	balloonAll: false,
+	balloonPinned: false,
 	spacing: 1,
 	nodeSize: 1,
 	textSize: 1,

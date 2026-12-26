@@ -22,6 +22,7 @@ import { type LinkReading, type MapLink, placeLinks, readLinks } from '../core/l
 import { type Draft, MapModel } from '../core/model';
 import { draftId, type MapNode } from '../core/node';
 import { Physics, type PhysicsInput } from '../core/physics';
+import { hasBalloons, type PropertyRow } from '../core/properties';
 import { createRule } from '../core/rules';
 import { displayName } from '../core/vault-index';
 import { t } from '../i18n';
@@ -44,6 +45,7 @@ import {
 	type SkinName,
 	SKINS,
 } from '../settings/settings';
+import { rowsOf } from './balloon-rows';
 import { Camera, type Point } from './camera';
 import { ColorPopover } from './color-popover';
 import type { OnixHost } from './host';
@@ -57,10 +59,14 @@ import { SearchBox } from './search-box';
 import { growFolders, styleNodes } from './styling';
 import { Toolbar } from './toolbar';
 
+/** Still the first name of the plugin, so the choice made in the Page preview options stays. */
 export const HOVER_SOURCE = 'onixgraph';
 
 const DRAG_THRESHOLD = 5;
 const DOUBLE_CLICK = 320;
+/** How long the pointer rests on a node before its tip. A balloon was asked for, so it comes sooner. */
+const TIP_DELAY = 550;
+const BALLOON_DELAY = 200;
 const LONG_PRESS = 420;
 /** Fingers wobble more than a mouse, and need more room to hit something. */
 const TOUCH_THRESHOLD = 9;
@@ -123,8 +129,8 @@ export interface SurfaceOwner {
 
 /** The map itself. It draws, moves and answers to the pointer in whatever element it is given. */
 export class MapSurface extends Component implements HoverParent {
-	hoverPopover: HoverPopover | null = null;
 	readonly host: Profile;
+	private popover: HoverPopover | null = null;
 
 	private readonly model = new MapModel();
 	private readonly camera = new Camera();
@@ -226,9 +232,19 @@ export class MapSurface extends Component implements HoverParent {
 		this.covers = new CoverStore(app, () => this.wake());
 	}
 
+	/** Obsidian puts the preview here when it opens, and then the tip would only be in the way. */
+	get hoverPopover(): HoverPopover | null {
+		return this.popover;
+	}
+
+	set hoverPopover(popover: HoverPopover | null) {
+		this.popover = popover;
+		if (popover) this.hideTip();
+	}
+
 	get title(): string {
 		const name = this.host.saved?.name ?? (this.rootPath === '/' ? '' : (this.rootPath.split('/').pop() ?? ''));
-		return name ? `OnixGraph: ${name}` : 'OnixGraph';
+		return name ? `Mind Map: ${name}` : 'Estudismo Mind Map';
 	}
 
 	get hasFocus(): boolean {
@@ -840,7 +856,9 @@ export class MapSurface extends Component implements HoverParent {
 					? { to: this.hovered, age: this.hoverAge }
 					: null,
 			guide: this.guide(),
+			isStill: false,
 			moreLabel: (count) => t('node.more', { count }),
+			emptyLabel: t('balloon.empty'),
 		};
 	}
 
@@ -876,18 +894,29 @@ export class MapSurface extends Component implements HoverParent {
 		this.camera.flyTo(x, y, tracking.zoom);
 	}
 
-	private bounds(): Bounds | null {
-		const { layout, links } = this;
-		const bounds = boundsOf(this.model.order, layout);
-		if (!bounds || (layout !== 'mindmap' && layout !== 'tree')) return bounds;
-		// Counts and arcs go past the boxes, so they need room too.
-		for (const node of this.model.order) {
-			const chip = this.renderer.chipWidth(node, this.host.settings);
-			if (chip === 0) continue;
-			const edge = restingPosition(node, layout).x + node.dir * (node.w / 2 + chip);
+	/** Bounds of some nodes, with the counts and balloons beside them. */
+	private boundsWithSides(nodes: MapNode[]): Bounds | null {
+		const { layout } = this;
+		const bounds = boundsOf(nodes, layout);
+		if (!bounds || !hasColumns(layout)) return bounds;
+		for (const node of nodes) {
+			const side = this.renderer.sideWidth(node, this.host.settings);
+			if (side === 0) continue;
+			const { x, y } = restingPosition(node, layout);
+			const edge = x + node.dir * (node.w / 2 + side);
 			bounds.minX = Math.min(bounds.minX, edge);
 			bounds.maxX = Math.max(bounds.maxX, edge);
+			bounds.minY = Math.min(bounds.minY, y - node.h / 2 - node.halo);
+			bounds.maxY = Math.max(bounds.maxY, y + node.h / 2 + node.halo);
 		}
+		return bounds;
+	}
+
+	private bounds(): Bounds | null {
+		const { layout, links } = this;
+		const bounds = this.boundsWithSides(this.model.order);
+		if (!bounds || !hasColumns(layout)) return bounds;
+		// Arcs go past the boxes, so they need room too.
 		let left = 0;
 		let right = 0;
 		for (const { from, to, leaving } of links) {
@@ -1144,9 +1173,11 @@ export class MapSurface extends Component implements HoverParent {
 		if (!bounds) throw new Error('Nothing to draw');
 		// The image shows the whole map, not the branch that happens to be under the mouse.
 		this.setHovered(null);
-		const margin = 60;
-		const width = bounds.maxX - bounds.minX + margin * 2;
-		const height = bounds.maxY - bounds.minY + margin * 2;
+		// Balloons that float may go past the last node.
+		const isFloating = this.model.order.some((node) => node.balloon && node.balloonFloats);
+		const [marginX, marginY] = isFloating ? [300, 120] : [60, 60];
+		const width = bounds.maxX - bounds.minX + marginX * 2;
+		const height = bounds.maxY - bounds.minY + marginY * 2;
 		// iOS refuses canvases above 16 million pixels.
 		const side = Platform.isMobile ? 4000 : 8000;
 		const zoom = Math.min(2, side / width, side / height);
@@ -1171,6 +1202,7 @@ export class MapSurface extends Component implements HoverParent {
 			spark: null,
 			crossLinks: [],
 			litLinks: new Set(),
+			isStill: true,
 		};
 		// The first pass asks for sharper icons, the second one uses them.
 		renderer.draw(scene, 1);
@@ -1182,6 +1214,8 @@ export class MapSurface extends Component implements HoverParent {
 		outputContext.fillStyle = toHex(this.theme.background);
 		outputContext.fillRect(0, 0, output.width, output.height);
 		outputContext.drawImage(layer, 0, 0);
+		// Balloons moved to suit the picture, and now go back to suit the screen.
+		if (isFloating) this.wake();
 		return new Promise((resolve, reject) => {
 			output.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('Empty image'))), 'image/png');
 		});
@@ -1211,7 +1245,7 @@ export class MapSurface extends Component implements HoverParent {
 
 	private bringIntoView(node: MapNode): void {
 		if (!this.host.settings.keepInView || this.layout === 'organic') return;
-		const bounds = boundsOf([node, ...node.children], this.layout);
+		const bounds = this.boundsWithSides([node, ...node.children]);
 		if (bounds) this.camera.reveal(bounds);
 	}
 
@@ -1249,6 +1283,7 @@ export class MapSurface extends Component implements HoverParent {
 		const world = this.camera.toWorld(point.x, point.y);
 		const slack = isTouch ? TOUCH_SLACK / this.camera.zoom : Math.max(3, 7 / this.camera.zoom - 3);
 		const { order } = this.model;
+		const scene = this.scene();
 		let closest: MapNode | null = null;
 		let closestGap = Infinity;
 		for (let i = order.length - 1; i >= 0; i--) {
@@ -1261,9 +1296,15 @@ export class MapSurface extends Component implements HoverParent {
 			if (node.labelBelow) {
 				gap = Math.hypot(dx, dy) - node.badge / 2;
 			} else {
-				const outside = this.renderer.chipWidth(node, this.host.settings);
+				const outside = this.renderer.sideWidth(node, this.host.settings);
 				const along = dx * node.dir;
 				gap = Math.max(-node.w / 2 - along, along - node.w / 2 - outside, (Math.abs(dy) - node.h / 2) * 2);
+			}
+			// The balloon is part of its note.
+			const balloon = node.balloon && this.renderer.balloonBox(scene, node);
+			if (balloon) {
+				const { x, y, w, h } = balloon;
+				gap = Math.min(gap, Math.max(x - world.x, world.x - x - w, y - world.y, world.y - y - h));
 			}
 			if (gap <= 0) return node;
 			// Near misses go to the closest node, not to whichever happens to be drawn last.
@@ -1700,7 +1741,8 @@ export class MapSurface extends Component implements HoverParent {
 
 		this.hideTip();
 		if (node && node.kind !== 'more' && !this.gesture) {
-			this.tipTimer = win.setTimeout(() => this.showNodeTip(node), 550);
+			const hasBalloon = node.kind === 'note' && hasBalloons(this.host.settings);
+			this.tipTimer = win.setTimeout(() => this.showNodeTip(node), hasBalloon ? BALLOON_DELAY : TIP_DELAY);
 		}
 		this.createAnchor(node);
 		this.wake();
@@ -1821,6 +1863,7 @@ export class MapSurface extends Component implements HoverParent {
 		const { anchor } = this;
 		if (!anchor) return;
 		this.askedPreview = Keymap.isModifier(event, 'Mod');
+		if (this.askedPreview) this.hideTip();
 		this.app.workspace.trigger('hover-link', {
 			event,
 			source: HOVER_SOURCE,
@@ -1842,13 +1885,23 @@ export class MapSurface extends Component implements HoverParent {
 		const node = this.hovered;
 		const { zoom } = this.camera;
 		const { x, y } = this.camera.toScreen(node.x, node.y);
-		const width = Math.max(node.w * zoom, 14) + 6;
-		const height = Math.max(node.h * zoom, 14) + 4;
+		const halfW = Math.max(node.w * zoom, 14) / 2 + 3;
+		const halfH = Math.max(node.h * zoom, 14) / 2 + 2;
+		let [left, top, right, bottom] = [x - halfW, y - halfH, x + halfW, y + halfH];
+		// The preview closes when the pointer leaves this element, and the balloon is part of the note.
+		const balloon = node.balloon && this.renderer.balloonBox(this.scene(), node);
+		if (balloon) {
+			const from = this.camera.toScreen(balloon.x, balloon.y);
+			left = Math.min(left, from.x);
+			top = Math.min(top, from.y);
+			right = Math.max(right, from.x + balloon.w * zoom);
+			bottom = Math.max(bottom, from.y + balloon.h * zoom);
+		}
 		this.anchor.setCssStyles({
-			left: `${x - width / 2}px`,
-			top: `${y - height / 2}px`,
-			width: `${width}px`,
-			height: `${height}px`,
+			left: `${left}px`,
+			top: `${top}px`,
+			width: `${right - left}px`,
+			height: `${bottom - top}px`,
 		});
 	}
 
@@ -1859,6 +1912,7 @@ export class MapSurface extends Component implements HoverParent {
 		}
 		this.isKeyboardHover = true;
 		this.setHovered(node);
+		this.hideTip();
 		this.createAnchor(node);
 		const box = this.anchor?.getBoundingClientRect();
 		if (!box) return;
@@ -1887,8 +1941,11 @@ export class MapSurface extends Component implements HoverParent {
 		const isShortened = node.label !== node.name;
 		const saysLinks = node.unlinked || this.linkReading?.degree.has(node.path) === true;
 		const isPlain = !node.isFolder && !isShortened && node.progress === null && !saysLinks;
-		if (node !== this.hovered || (isPlain && !usesOrbs(this.host.settings, this.layout))) return;
-		const lines = [node.name];
+		if (node !== this.hovered || this.popover) return;
+		const rows = this.rowsToShow(node);
+		const isNamed = isPlain && !usesOrbs(this.host.settings, this.layout);
+		if (isNamed && !rows) return;
+		const lines = isNamed ? [] : [node.name];
 		const entry = node.isFolder ? this.host.index.get(node.path) : undefined;
 		if (entry) {
 			const details = [t('tip.notes', { count: entry.count })];
@@ -1909,18 +1966,65 @@ export class MapSurface extends Component implements HoverParent {
 			else if (node.unlinked) lines.push(t('tip.no-links'));
 			else if (degree.has(node.path)) lines.push(t('tip.links', { count: degree.get(node.path) ?? 0 }));
 		}
-		const { x, y } = this.camera.toScreen(node.x, node.y + node.h / 2);
-		this.showTip(lines, { x, y: y + 6 }, true);
+		this.fillTip(lines, rows);
+		this.placeNodeTip(node, rows !== null);
 	}
 
-	private showTip(text: string | string[], point: Point, centered = false): void {
-		const lines = Array.isArray(text) ? text : [text];
+	/** Properties for the balloon under the pointer, unless they can already be read on the map. */
+	private rowsToShow(node: MapNode): PropertyRow[] | null {
+		const { settings } = this.host;
+		if (!(node.file instanceof TFile) || !hasBalloons(settings)) return null;
+		return this.renderer.saysItAll(this.scene(), node) ? null : rowsOf(this.app, node.file, settings);
+	}
+
+	private fillTip(lines: string[], rows: PropertyRow[] | null = null): void {
 		this.tip.empty();
+		this.tip.removeClasses(['is-balloon', 'is-above']);
 		lines.forEach((line, index) => this.tip.createDiv({ text: line, cls: index === 0 ? 'onix-tip-title' : '' }));
+		if (rows) {
+			this.tip.addClass('is-balloon');
+			const list = this.tip.createDiv({ cls: 'onix-tip-rows' });
+			list.toggleClass('is-long', rows.length > 3);
+			for (const { name, value } of rows) {
+				list.createDiv({ cls: 'onix-tip-name', text: name });
+				list.createDiv({ cls: value ? 'onix-tip-value' : 'onix-tip-empty', text: value || t('balloon.empty') });
+			}
+			this.tip.show();
+			// The tip cannot be scrolled, so a very long one says how much was left out.
+			let hidden = 0;
+			while (this.tip.offsetHeight > this.camera.height - 24 && list.childElementCount > 2) {
+				if (hidden > 0) this.tip.lastElementChild?.remove();
+				list.lastElementChild?.remove();
+				list.lastElementChild?.remove();
+				hidden++;
+				this.tip.createDiv({ cls: 'onix-tip-empty', text: `+${hidden}` });
+			}
+		}
 		this.tip.show();
-		const offset = centered ? this.tip.offsetWidth / 2 : -14;
-		const left = Math.max(8, Math.min(point.x - offset, this.camera.width - this.tip.offsetWidth - 8));
-		const top = Math.min(point.y + (centered ? 4 : 18), this.camera.height - this.tip.offsetHeight - 8);
+	}
+
+	/** Below the node, or above it when there is no room. A balloon cut short on the map is what gets completed. */
+	private placeNodeTip(node: MapNode, isBalloon: boolean): void {
+		const { offsetWidth, offsetHeight } = this.tip;
+		const { width, height, insets } = this.camera;
+		const cut = isBalloon && node.balloon ? this.renderer.balloonBox(this.scene(), node) : null;
+		const box = cut ?? { x: node.x - node.w / 2, y: node.y - node.h / 2, w: node.w, h: node.h };
+		const { x, y: above } = this.camera.toScreen(box.x + box.w / 2, box.y);
+		const { y: below } = this.camera.toScreen(box.x, box.y + box.h);
+		const gap = isBalloon ? 13 : 10;
+		const floor = height - insets.bottom - offsetHeight - 8;
+		const isAbove = below + gap > floor && above - gap - offsetHeight >= 8;
+		const left = Math.max(8, Math.min(x - offsetWidth / 2, width - offsetWidth - 8));
+		const top = isAbove ? above - gap - offsetHeight : Math.max(8, Math.min(below + gap, floor));
+		this.tip.toggleClass('is-above', isAbove);
+		this.tip.setCssProps({ '--onix-tail': `${Math.max(12, Math.min(x - left, offsetWidth - 12))}px` });
+		this.tip.setCssStyles({ left: `${left}px`, top: `${top}px` });
+	}
+
+	private showTip(text: string, point: Point): void {
+		this.fillTip([text]);
+		const left = Math.max(8, Math.min(point.x + 14, this.camera.width - this.tip.offsetWidth - 8));
+		const top = Math.min(point.y + 18, this.camera.height - this.tip.offsetHeight - 8);
 		this.tip.setCssStyles({ left: `${left}px`, top: `${top}px` });
 	}
 
@@ -2301,7 +2405,7 @@ export class MapSurface extends Component implements HoverParent {
 		}
 		menu.addItem((item) =>
 			item
-				.setSection('onixgraph')
+				.setSection('mind-map')
 				.setTitle(t('node.color'))
 				.setIcon('palette')
 				.onClick(() => this.pickColor(node)),
@@ -2309,7 +2413,7 @@ export class MapSurface extends Component implements HoverParent {
 		if (node.pin) {
 			menu.addItem((item) =>
 				item
-					.setSection('onixgraph')
+					.setSection('mind-map')
 					.setTitle(t('node.reset-position'))
 					.setIcon('undo-2')
 					.onClick(() => {
@@ -2322,13 +2426,13 @@ export class MapSurface extends Component implements HoverParent {
 		if (node !== this.model.root) {
 			menu.addItem((item) =>
 				item
-					.setSection('onixgraph')
+					.setSection('mind-map')
 					.setTitle(t('node.hide'))
 					.setIcon('eye-off')
 					.onClick(() => this.hideNode(node)),
 			);
 			// Lets Obsidian and other plugins add their own actions, such as rename or change icon.
-			this.app.workspace.trigger('file-menu', menu, file, 'onixgraph-context-menu', this.owner.leaf ?? undefined);
+			this.app.workspace.trigger('file-menu', menu, file, 'mind-map-context-menu', this.owner.leaf ?? undefined);
 		}
 		menu.showAtMouseEvent(event);
 	}

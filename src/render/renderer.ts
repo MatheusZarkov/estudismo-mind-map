@@ -1,8 +1,10 @@
 import type { MapLink } from '../core/links';
 import type { MapModel } from '../core/model';
 import type { MapNode } from '../core/node';
+import type { PropertyRow } from '../core/properties';
 import { hasColumns, type LayoutMode, type OnixSettings } from '../settings/settings';
 import type { Camera } from '../view/camera';
+import { type Balloon, balloonFont, besidePlace, drawBalloon, floatingPlaces, layoutBalloon, type Place } from './balloons';
 import { mix, type RGB, rgba, toHex, toRgb } from './color';
 import { COVER_RATIO, type CoverStore } from './covers';
 import type { IconStore } from './icons';
@@ -48,8 +50,12 @@ export interface Scene {
 	spark: { to: MapNode; age: number } | null;
 	/** Line the dragged node sticks to, in world units. */
 	guide: { x: number; from: number; to: number } | null;
+	/** A picture to keep: whatever would ease or wait its turn on screen is already in place. */
+	isStill: boolean;
 	/** Label of the "more" node. */
 	moreLabel: (count: number) => string;
+	/** Label of a property without a value. */
+	emptyLabel: string;
 }
 
 const PAD_X = 11;
@@ -75,6 +81,12 @@ const SPARK_STEPS = 22;
 /** Lines a floating name may move to dodge a more important one, by preference. */
 const NUDGES = [0, -0.6, 0.6, -1.1, 1.1];
 
+/** Size of the text of a balloon that floats, against its usual size, and the least it can be read at, in pixels. */
+const FLOAT_SCALE = [0.8, 1] as const;
+const READABLE = 8;
+/** Pixels between two looks at a note after which it counts as moving, and its balloon waits. */
+const RUSH = 8;
+
 interface Box {
 	x: number;
 	y: number;
@@ -95,6 +107,12 @@ export class Renderer {
 	/** Colors of the folders as seen through the skin, and the theme they belong to. */
 	private readonly tones = new Map<string, RGB>();
 	private tonesOf: Theme | null = null;
+	private balloons = new WeakMap<PropertyRow[], Balloon>();
+	private balloonStamp = '';
+	/** Where each note with a floating balloon was the last time spots were chosen. */
+	private lastSeen = new WeakMap<MapNode, { x: number; y: number }>();
+	/** Spots are chosen every few frames, so the last movement still has to be looked at. */
+	private isPlacing = false;
 	/** Whether the light on the lines is still running. */
 	isSparking = false;
 
@@ -107,9 +125,10 @@ export class Renderer {
 	/** Text metrics depend on the font, so they are dropped when the theme changes. */
 	resetMetrics(): void {
 		this.widths.clear();
+		this.balloonStamp = '';
 	}
 
-	measure(node: MapNode, scene: Pick<Scene, 'settings' | 'layout' | 'theme' | 'moreLabel'>): void {
+	measure(node: MapNode, scene: Pick<Scene, 'settings' | 'layout' | 'theme' | 'moreLabel' | 'emptyLabel'>): void {
 		const { settings, layout, theme } = scene;
 		const { growth } = node;
 		const nodeSize = settings.nodeSize * growth;
@@ -124,6 +143,9 @@ export class Renderer {
 		const limit = settings.maxLabel * (node.depth < 2 ? 1.2 : 1);
 		node.label = this.fit(name, this.fontOf(node, theme), limit);
 		node.textWidth = this.widthOf(node.label, this.fontOf(node, theme));
+		// Whoever holds something, such as a new note being named, needs that side free.
+		node.balloon = node.rows && node.children.length === 0 ? this.balloonOf(node.rows, scene) : null;
+		node.balloonFloats = node.labelBelow || !hasColumns(layout);
 
 		if (node.labelBelow) {
 			const bulk = node.isFolder ? Math.min(Math.sqrt(node.count) * 1.5, 26) : 0;
@@ -141,10 +163,38 @@ export class Renderer {
 		node.w = padX * 2 + node.badge + gap + node.textWidth;
 		if (node.kind === 'draft') node.w = Math.max(node.w + 60, 190);
 		node.h = Math.max(node.cover ? node.badge * COVER_RATIO : node.badge, node.fontSize * 1.35) + padY * 2;
+		if (node.balloon && !node.balloonFloats) node.halo = Math.max(node.halo, (node.balloon.h - node.h) / 2);
+	}
+
+	private balloonOf(
+		rows: PropertyRow[],
+		{ settings, theme, emptyLabel }: Pick<Scene, 'settings' | 'theme' | 'emptyLabel'>,
+	): Balloon {
+		const stamp = `${theme.font}|${settings.textSize}|${settings.balloonAll}`;
+		if (stamp !== this.balloonStamp) this.balloons = new WeakMap();
+		this.balloonStamp = stamp;
+		let balloon = this.balloons.get(rows);
+		if (!balloon) {
+			// Pieces of sentences are measured once, so they stay out of the list of known widths.
+			this.ctx.font = balloonFont(settings.textSize, theme.font);
+			balloon = layoutBalloon(rows, {
+				textSize: settings.textSize,
+				isAll: settings.balloonAll,
+				empty: emptyLabel,
+				widthOf: (text) => this.ctx.measureText(text).width,
+			});
+			this.balloons.set(rows, balloon);
+		}
+		return balloon;
+	}
+
+	/** Room taken beside a node: the count of a closed folder, or the balloon of a note. */
+	sideWidth(node: MapNode, settings: OnixSettings): number {
+		return node.reach || this.chipWidth(node, settings);
 	}
 
 	/** Width of the count shown next to a closed folder, including its gap. */
-	chipWidth(node: MapNode, settings: OnixSettings): number {
+	private chipWidth(node: MapNode, settings: OnixSettings): number {
 		if (!settings.showCounts || !node.isFolder || node.expanded || !node.expandable || node.labelBelow) return 0;
 		if (node.count === 0) return 0;
 		return CHIP_GAP + String(node.count).length * 6.4 + 13;
@@ -172,7 +222,7 @@ export class Renderer {
 				spacing: settings.spacing,
 				strength: settings.skin === 'paper' ? 0.24 : scene.theme.dark ? 0.15 : 0.17,
 				camera,
-				outside: (node) => this.chipWidth(node, settings),
+				outside: (node) => this.sideWidth(node, settings),
 			});
 		}
 
@@ -189,10 +239,10 @@ export class Renderer {
 		const to = camera.toWorld(width, height);
 		const margin = 220;
 		const isVisible = (node: MapNode) =>
-			node.x + node.w / 2 > from.x - margin &&
-			node.x - node.w / 2 < to.x + margin &&
-			node.y + node.h / 2 > from.y - margin &&
-			node.y - node.h / 2 < to.y + margin;
+			node.x + node.w / 2 + node.reach > from.x - margin &&
+			node.x - node.w / 2 - node.reach < to.x + margin &&
+			node.y + node.h / 2 + node.halo > from.y - margin &&
+			node.y - node.h / 2 - node.halo < to.y + margin;
 
 		const lanes = model.root && hasColumns(scene.layout) && linesOf(settings) === 'metro' ? lanesOf(model.root) : null;
 		const lit: [MapNode, MapNode][] = [];
@@ -215,6 +265,7 @@ export class Renderer {
 		if (scene.spark) this.drawSpark(scene, scene.spark, lanes);
 
 		const visible = all.filter((node) => node.delay <= 0 && isVisible(node));
+		this.placeBalloons(scene, visible);
 		const top = scene.hovered;
 		for (const node of visible) if (node !== top) this.drawNode(scene, node);
 		if (top && visible.includes(top)) this.drawNode(scene, top);
@@ -364,13 +415,14 @@ export class Renderer {
 	/** Whether a color, a ring or a name is still easing, so the view keeps drawing. */
 	isEasing(scene: Scene): boolean {
 		const { model, links } = scene;
-		if (links.some((link) => link.shown !== (link.leaving ? 0 : 1))) return true;
+		if (this.isPlacing || links.some((link) => link.shown !== (link.leaving ? 0 : 1))) return true;
 		return model.order.some(
 			(node) =>
 				(node.rgb !== null && node.rgb !== this.toneOf(node.color, scene)) ||
 				node.ring !== (node.progress ?? 0) ||
 				node.labelShift !== node.labelShiftTarget ||
-				node.labelAlpha !== (node.labelVisible ? 1 : 0),
+				node.labelAlpha !== (node.labelVisible ? 1 : 0) ||
+				node.balloonAlpha !== node.balloonTarget,
 		);
 	}
 
@@ -618,7 +670,7 @@ export class Renderer {
 		const strength = clamp(0.76 - Math.log10(Math.max(links.length, 1)) * 0.14, 0.18, 0.6) * (theme.dark ? 1 : 0.75);
 		// Under the pointer only its own lines matter, even between nodes that stay lit.
 		const rest = scene.hovered?.parent && settings.hoverFocus ? 1 - scene.hovered.hover * 0.7 : 1;
-		const reach = (node: MapNode) => (node.w / 2) * Math.max(node.scale, 0) + this.chipWidth(node, settings);
+		const reach = (node: MapNode) => (node.w / 2) * Math.max(node.scale, 0) + this.sideWidth(node, settings);
 		const outline = layout === 'mindmap' || layout === 'tree' ? new Outline(model.order, reach) : null;
 
 		const isOn = (node: MapNode) => node.x > from.x && node.x < to.x && node.y > from.y && node.y < to.y;
@@ -708,7 +760,130 @@ export class Renderer {
 		if (node.pulse > 0) this.drawPulse(scene, node);
 		if (node.labelBelow) this.drawOrb(scene, node);
 		else this.drawPill(scene, node);
+		this.drawBalloon(scene, node);
 		ctx.restore();
+	}
+
+	private drawBalloon(scene: Scene, node: MapNode): void {
+		const alpha = scene.isStill ? node.balloonTarget : node.balloonAlpha;
+		const place = alpha > 0.02 ? this.placeOf(scene, node) : null;
+		if (!node.balloon || !place) return;
+		const { ctx } = this;
+		const { zoom } = scene.camera;
+		const { settings } = scene;
+		const text = clamp01((node.balloon.textSize * place.unit * zoom - settings.labelFade) / 2.5);
+		ctx.save();
+		// From afar only a hint of the box is left, as with the names.
+		ctx.globalAlpha *= alpha * (0.4 + text * 0.6);
+		ctx.translate(place.x, place.y);
+		ctx.scale(place.unit, place.unit);
+		drawBalloon(this.brushFor(scene, node, false), node.balloon, place, text);
+		ctx.restore();
+	}
+
+	/** Where the balloon of a node is, from its center. */
+	private placeOf(scene: Scene, node: MapNode): Place | null {
+		if (!node.balloon) return null;
+		if (!node.balloonFloats) return besidePlace(node, node.balloon);
+		return this.placesOf(scene, node, node.balloon)[node.balloonSpot] ?? null;
+	}
+
+	private placesOf(scene: Scene, node: MapNode, balloon: Balloon): Place[] {
+		const { zoom } = scene.camera;
+		const root = scene.model.root;
+		const isSpoke = node.labelBelow && this.isSpoke(scene, node);
+		return floatingPlaces(node, balloon, {
+			// A picture has no screen to fit, so there the balloon grows with everything else.
+			unit: scene.isStill ? 1 : clamp(zoom, ...FLOAT_SCALE) / zoom,
+			name: node.labelBelow ? { top: this.labelDrop(node), bottom: this.labelDrop(node) + node.fontSize * 1.25 } : null,
+			ray: isSpoke
+				? {
+						angle: Math.atan2(node.y - (root?.y ?? 0), node.x - (root?.x ?? 0)),
+						end: node.badge / 2 + 6 + node.textWidth,
+					}
+				: null,
+		});
+	}
+
+	/** Balloons without room of their own only show where they cover no one, and move closer to find a spot. */
+	private placeBalloons(scene: Scene, visible: MapNode[]): void {
+		const floating: MapNode[] = [];
+		for (const node of visible) {
+			if (!node.balloon) continue;
+			if (node.balloonFloats) floating.push(node);
+			else node.balloonVisible = true;
+		}
+		this.isPlacing = floating.length > 0 && !scene.isStill;
+		if (floating.length === 0 || (this.isPlacing && this.frame % 5 !== 0)) return;
+		this.isPlacing = false;
+		const taken: Box[] = [];
+		for (const node of visible) this.takeSpace(scene, node, taken);
+		// Who already has a balloon keeps it, so they do not blink while the map moves.
+		const score = (node: MapNode) => rank(node, scene) + (node.balloonVisible ? 500 : 0);
+		for (const node of floating.sort((a, b) => score(b) - score(a))) {
+			if (!node.balloon) continue;
+			const isRushing = !scene.isStill && this.isRushing(node, scene.camera.zoom);
+			this.isPlacing ||= isRushing;
+			const isLegible = !isRushing && this.textAlpha(scene, node) > 0;
+			const places = isLegible ? this.placesOf(scene, node, node.balloon) : [];
+			const boxes = places.map((place) => boxAt(node, node.balloon, place));
+			const isFree = (index: number, margin = 0) => {
+				const box = boxes[index];
+				if (!box) return false;
+				const wide = { x: box.x - margin, y: box.y - margin, w: box.w + margin * 2, h: box.h + margin * 2 };
+				return !taken.some((other) => overlaps(other, wide));
+			};
+			// A better spot has to be clearly free, or a balloon could keep going back and forth.
+			const current = node.balloonVisible && isFree(node.balloonSpot) ? node.balloonSpot : -1;
+			const better = boxes.findIndex((_, index) => index < current && isFree(index, 6 / scene.camera.zoom));
+			const spot = better >= 0 ? better : current >= 0 ? current : boxes.findIndex((_, index) => isFree(index));
+			const box = boxes[spot];
+			node.balloonVisible = box !== undefined;
+			if (!box) continue;
+			node.balloonSpot = spot;
+			taken.push(box);
+		}
+	}
+
+	/** A note on its way to somewhere else would drag its balloon over the others. */
+	private isRushing(node: MapNode, zoom: number): boolean {
+		const last = this.lastSeen.get(node);
+		this.lastSeen.set(node, { x: node.x, y: node.y });
+		return last !== undefined && Math.hypot(node.x - last.x, node.y - last.y) * zoom > RUSH;
+	}
+
+	/** What a node and its name cover. */
+	private takeSpace(scene: Scene, node: MapNode, taken: Box[]): void {
+		taken.push({ x: node.x - node.w / 2, y: node.y - node.h / 2, w: node.w, h: node.h });
+		if (!node.labelBelow || !node.labelVisible || this.textAlpha(scene, node) <= 0) return;
+		const size = this.isLandmark(node, scene.camera) ? LANDMARK_SIZE / scene.camera.zoom : node.fontSize;
+		const width = (node.textWidth * size) / node.fontSize;
+		if (!this.isSpoke(scene, node)) {
+			taken.push({ x: node.x - width / 2, y: node.y + this.labelDrop(node), w: width, h: size * 1.2 });
+			return;
+		}
+		// A slanted name is a row of small squares.
+		const root = scene.model.root;
+		const angle = Math.atan2(node.y - (root?.y ?? 0), node.x - (root?.x ?? 0));
+		for (let along = node.badge / 2 + 6 + size / 2; along < node.badge / 2 + 6 + width; along += size) {
+			const x = node.x + Math.cos(angle) * along;
+			const y = node.y + Math.sin(angle) * along;
+			taken.push({ x: x - size / 2, y: y - size / 2, w: size, h: size });
+		}
+	}
+
+	/** The balloon on screen, in world units. */
+	balloonBox(scene: Scene, node: MapNode): Box | null {
+		if (!node.balloon || node.balloonAlpha < 0.5) return null;
+		const place = this.placeOf(scene, node);
+		return place && boxAt(node, node.balloon, place);
+	}
+
+	/** Whether the map already says, big enough to read, everything the balloon has to say. */
+	saysItAll(scene: Scene, node: MapNode): boolean {
+		if (!node.balloon || node.balloon.isCut || node.balloonAlpha < 0.5) return false;
+		const place = this.placeOf(scene, node);
+		return place !== null && node.balloon.textSize * place.unit * scene.camera.zoom >= READABLE;
 	}
 
 	private drawPulse(scene: Scene, node: MapNode): void {
@@ -1243,6 +1418,12 @@ function landmarkWidth(node: MapNode): number {
 /** The center of the map grows to both sides, branches only away from it. */
 function growthSide(node: MapNode): number {
 	return node.depth === 0 ? 0 : node.dir;
+}
+
+function boxAt(node: MapNode, balloon: Balloon | null, { x, y, unit }: Place): Box {
+	const w = (balloon?.w ?? 0) * unit;
+	const h = (balloon?.h ?? 0) * unit;
+	return { x: node.x + x - w / 2, y: node.y + y - h / 2, w, h };
 }
 
 function overlaps(a: Box, b: Box): boolean {

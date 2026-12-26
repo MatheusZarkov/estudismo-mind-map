@@ -132,6 +132,55 @@ export function paintNote(brush: Brush, box: Box, tint: number): void {
 	if (skin === 'neon' || skin === 'blueprint') stroke(brush, box, rgba(color, Math.min(tint * 2.6, 0.7)), 1);
 }
 
+/** The part of a balloon that points at its note. */
+export interface Tail {
+	side: 'left' | 'right' | 'top' | 'bottom';
+	/** From the middle of that side to what it points at. */
+	aim: number;
+}
+
+/** Balloon with the properties of a note. */
+export function paintBalloon(brush: Brush, box: Box, tail: Tail): void {
+	const { ctx, skin, theme, color, hover } = brush;
+	const { background, text } = theme;
+	const draw = (inside: string, line: string, width: number) => {
+		traceBalloon(ctx, box, tail);
+		ctx.fillStyle = inside;
+		ctx.fill();
+		ctx.strokeStyle = line;
+		ctx.lineWidth = width;
+		ctx.stroke();
+	};
+	ctx.lineJoin = 'round';
+	switch (skin) {
+		case 'neon':
+			traceBalloon(ctx, box, tail);
+			ctx.strokeStyle = rgba(color, 0.12 + hover * 0.12);
+			ctx.lineWidth = 6;
+			ctx.stroke();
+			draw(toHex(mix(background, color, 0.07 + hover * 0.06)), rgba(color, 0.65 + hover * 0.35), 1);
+			break;
+		case 'paper':
+			draw(toHex(mix(mix(background, WHITE, 0.55), color, 0.05 + hover * 0.08)), rgba(mix(text, color, 0.5), 0.6), 1);
+			break;
+		case 'blueprint':
+			draw(toHex(mix(background, color, 0.07 + hover * 0.1)), rgba(color, 0.6 + hover * 0.4), 0.9);
+			break;
+		case 'glass':
+			draw(
+				rgba(mix(mix(background, color, 0.14 + hover * 0.12), WHITE, theme.dark ? 0.05 : 0.4), 0.84),
+				rgba(theme.dark ? mix(color, WHITE, 0.55) : color, 0.36 + hover * 0.2),
+				1,
+			);
+			break;
+		case 'stars':
+			draw(rgba(mix(background, color, 0.13 + hover * 0.12), 0.88), rgba(color, 0.3 + hover * 0.4), 0.9);
+			break;
+		default:
+			draw(toHex(mix(background, color, 0.07 + hover * 0.08)), rgba(color, 0.36 + hover * 0.44), 1);
+	}
+}
+
 /** Circle of the round layouts. Returns the color for the icon. */
 export function paintOrb(brush: Brush, radius: number, isDetailed: boolean, sprites: Sprites): RGB {
 	const { ctx, skin, theme, color, hover } = brush;
@@ -282,6 +331,50 @@ const GLOWS = [
 function traceBox(ctx: CanvasRenderingContext2D, { x, y, w, h, radius }: Box): void {
 	ctx.beginPath();
 	ctx.roundRect(x - w / 2, y - h / 2, w, h, radius);
+}
+
+const TAIL_WIDTH = 5;
+const TAIL_LENGTH = 6;
+
+/** A rounded box with a tail on one side, in a single line. */
+function traceBalloon(ctx: CanvasRenderingContext2D, { x, y, w, h, radius }: Box, { side, aim }: Tail): void {
+	const left = x - w / 2;
+	const right = x + w / 2;
+	const top = y - h / 2;
+	const bottom = y + h / 2;
+	const reach = (side === 'left' || side === 'right' ? h : w) / 2;
+	const half = Math.min(TAIL_WIDTH, reach - radius * 0.4);
+	// The tail starts between the corners, and its tip leans toward what it points at.
+	const room = Math.max(reach - radius - half, 0);
+	const base = Math.max(-room, Math.min(room, aim));
+	const tip = Math.max(-reach, Math.min(reach, aim));
+	ctx.beginPath();
+	ctx.moveTo(left + radius, top);
+	if (side === 'top') {
+		ctx.lineTo(x + base - half, top);
+		ctx.lineTo(x + tip, top - TAIL_LENGTH);
+		ctx.lineTo(x + base + half, top);
+	}
+	ctx.arcTo(right, top, right, bottom, radius);
+	if (side === 'right') {
+		ctx.lineTo(right, y + base - half);
+		ctx.lineTo(right + TAIL_LENGTH, y + tip);
+		ctx.lineTo(right, y + base + half);
+	}
+	ctx.arcTo(right, bottom, left, bottom, radius);
+	if (side === 'bottom') {
+		ctx.lineTo(x + base + half, bottom);
+		ctx.lineTo(x + tip, bottom + TAIL_LENGTH);
+		ctx.lineTo(x + base - half, bottom);
+	}
+	ctx.arcTo(left, bottom, left, top, radius);
+	if (side === 'left') {
+		ctx.lineTo(left, y + base + half);
+		ctx.lineTo(left - TAIL_LENGTH, y + tip);
+		ctx.lineTo(left, y + base - half);
+	}
+	ctx.arcTo(left, top, right, top, radius);
+	ctx.closePath();
 }
 
 function fill({ ctx }: Brush, box: Box, color: string): void {

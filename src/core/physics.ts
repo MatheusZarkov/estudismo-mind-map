@@ -403,6 +403,7 @@ export class Physics {
 			active = approach(node, 'focus', node.focusTarget, soft) || active;
 			active = approach(node, 'labelAlpha', node.labelVisible ? 1 : 0, soft) || active;
 			active = approach(node, 'lead', node.leadTarget, soft) || active;
+			active = approach(node, 'balloonAlpha', node.balloonTarget, soft) || active;
 			if (node.pulse > 0) {
 				node.pulse = Math.max(0, node.pulse - dt / 1.6);
 				active = true;
@@ -438,7 +439,7 @@ export class Physics {
 
 function approach(
 	node: MapNode,
-	key: 'hover' | 'focus' | 'labelAlpha' | 'lead',
+	key: 'hover' | 'focus' | 'labelAlpha' | 'lead' | 'balloonAlpha',
 	target: number,
 	rate: number,
 ): boolean {
