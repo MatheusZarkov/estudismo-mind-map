@@ -8,7 +8,7 @@ OnixGraph is now called **Estudismo Mind Map**, and your notes can tell you more
 
 **Fixed in 1.5.1**
 
-- **Copy as image** no longer cuts the balloons at the edges of radial and organic maps.
+- **Copy map as image** no longer cuts the balloons at the edges of radial and organic maps.
 
 **If you used OnixGraph**
 
