@@ -6,6 +6,10 @@ OnixGraph is now called **Estudismo Mind Map**, and your notes can tell you more
 - **Show all properties** lists everything the note has.
 - **Always show the balloon** keeps them open on the map, and the notes move apart to make room.
 
+**Fixed in 1.5.1**
+
+- **Copy as image** no longer cuts the balloons at the edges of radial and organic maps.
+
 **If you used OnixGraph**
 
 The plugin has a new folder, so it counts as a new plugin. To keep your settings, copy `data.json` from `.obsidian/plugins/onixgraph/` to `.obsidian/plugins/estudismo-mind-map/`, then remove the old one. Maps inside notes keep working.

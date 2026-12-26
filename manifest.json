@@ -1,7 +1,7 @@
 {
 	"id": "estudismo-mind-map",
 	"name": "Estudismo Mind Map",
-	"version": "1.5.0",
+	"version": "1.5.1",
 	"minAppVersion": "1.13.0",
 	"description": "Explore your vault as a fluid mind map built from its folder structure, with note previews, colors, icons and property filters.",
 	"author": "MatheusZarkov",

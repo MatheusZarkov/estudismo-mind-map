@@ -872,9 +872,9 @@ export class Renderer {
 		}
 	}
 
-	/** The balloon on screen, in world units. */
+	/** The balloon on screen, or in the picture, in world units. */
 	balloonBox(scene: Scene, node: MapNode): Box | null {
-		if (!node.balloon || node.balloonAlpha < 0.5) return null;
+		if (!node.balloon || (scene.isStill ? node.balloonTarget : node.balloonAlpha) < 0.5) return null;
 		const place = this.placeOf(scene, node);
 		return place && boxAt(node, node.balloon, place);
 	}

@@ -72,6 +72,8 @@ const LONG_PRESS = 420;
 const TOUCH_THRESHOLD = 9;
 const TOUCH_SLACK = 13;
 const MAX_OPEN_NODES = 1500;
+/** Empty space around the exported picture. */
+const PICTURE_MARGIN = 60;
 /** A node dropped this close to its automatic place snaps back into it. */
 const SNAP = 14;
 /** How far a node gives in to the pointer before the line of its column holds it, in world units. */
@@ -1173,18 +1175,19 @@ export class MapSurface extends Component implements HoverParent {
 		if (!bounds) throw new Error('Nothing to draw');
 		// The image shows the whole map, not the branch that happens to be under the mouse.
 		this.setHovered(null);
-		// Balloons that float may go past the last node.
-		const isFloating = this.model.order.some((node) => node.balloon && node.balloonFloats);
-		const [marginX, marginY] = isFloating ? [300, 120] : [60, 60];
-		const width = bounds.maxX - bounds.minX + marginX * 2;
-		const height = bounds.maxY - bounds.minY + marginY * 2;
+		// Balloons that float may go past the last node, as far as their size and the name they stand on.
+		const floating = this.model.order.filter((node) => node.balloon && node.balloonFloats);
+		const reach = Math.max(0, ...floating.map((node) => node.textWidth + Math.max(node.balloon?.w ?? 0, node.balloon?.h ?? 0)));
+		const margin = PICTURE_MARGIN + reach;
+		const width = bounds.maxX - bounds.minX + margin * 2;
+		const height = bounds.maxY - bounds.minY + margin * 2;
 		// iOS refuses canvases above 16 million pixels.
 		const side = Platform.isMobile ? 4000 : 8000;
 		const zoom = Math.min(2, side / width, side / height);
 		const layer = createEl('canvas');
 		const output = createEl('canvas');
-		layer.width = output.width = Math.round(width * zoom);
-		layer.height = output.height = Math.round(height * zoom);
+		layer.width = Math.round(width * zoom);
+		layer.height = Math.round(height * zoom);
 		const layerContext = layer.getContext('2d');
 		const outputContext = output.getContext('2d');
 		if (!layerContext || !outputContext) throw new Error('No canvas');
@@ -1211,11 +1214,27 @@ export class MapSurface extends Component implements HoverParent {
 			await new Promise((resolve) => this.contentEl.win.setTimeout(resolve, 350));
 		}
 		renderer.draw(scene, 1);
+		// Only now it is known where the balloons ended up, so the empty space around them goes away.
+		const frame = { ...bounds };
+		for (const node of floating) {
+			const box = renderer.balloonBox(scene, node);
+			if (!box) continue;
+			frame.minX = Math.min(frame.minX, box.x);
+			frame.minY = Math.min(frame.minY, box.y);
+			frame.maxX = Math.max(frame.maxX, box.x + box.w);
+			frame.maxY = Math.max(frame.maxY, box.y + box.h);
+		}
+		const start = camera.toScreen(frame.minX - PICTURE_MARGIN, frame.minY - PICTURE_MARGIN);
+		const end = camera.toScreen(frame.maxX + PICTURE_MARGIN, frame.maxY + PICTURE_MARGIN);
+		const left = Math.max(0, Math.floor(start.x));
+		const top = Math.max(0, Math.floor(start.y));
+		output.width = Math.min(layer.width, Math.ceil(end.x)) - left;
+		output.height = Math.min(layer.height, Math.ceil(end.y)) - top;
 		outputContext.fillStyle = toHex(this.theme.background);
 		outputContext.fillRect(0, 0, output.width, output.height);
-		outputContext.drawImage(layer, 0, 0);
+		outputContext.drawImage(layer, -left, -top);
 		// Balloons moved to suit the picture, and now go back to suit the screen.
-		if (isFloating) this.wake();
+		if (floating.length > 0) this.wake();
 		return new Promise((resolve, reject) => {
 			output.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('Empty image'))), 'image/png');
 		});
