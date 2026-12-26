@@ -6,7 +6,7 @@
 
 An [Obsidian](https://obsidian.md) plugin that turns the folders you already have into a map you can open, drag, color and explore.
 
-![Obsidian 1.13+](https://img.shields.io/badge/Obsidian-1.13%2B-7c3aed) ![Version 1.4.0](https://img.shields.io/badge/version-1.4.0-22b3a6) ![License: MIT](https://img.shields.io/badge/license-MIT-4a9fe8)
+![Obsidian 1.13+](https://img.shields.io/badge/Obsidian-1.13%2B-7c3aed) ![Version 1.4.1](https://img.shields.io/badge/version-1.4.1-22b3a6) ![License: MIT](https://img.shields.io/badge/license-MIT-4a9fe8)
 
 <img src="docs/images/demo.webp" alt="Opening folders on the map, dragging a branch, then switching looks and layouts" width="100%">
 
@@ -119,18 +119,10 @@ Folders say where a note lives. Links say what it is about. Turn on **All connec
 
 ## Get started
 
-OnixGraph is not in the community plugin list yet. For now, you build it once and copy three files. You need Obsidian 1.13 or newer and [Node.js](https://nodejs.org).
+You need Obsidian 1.13 or newer. OnixGraph is not in the community plugin list yet, so for now you add it by hand:
 
-1. Download the code and build it:
-
-   ```bash
-   git clone https://github.com/MatheusZarkov/onixgraph.git
-   cd onixgraph
-   npm install
-   npm run build
-   ```
-
-2. Copy `main.js`, `manifest.json` and `styles.css` to `<your vault>/.obsidian/plugins/onixgraph/`.
+1. Download `main.js`, `manifest.json` and `styles.css` from the [latest release](https://github.com/MatheusZarkov/onixgraph/releases/latest).
+2. Put the three files in `<your vault>/.obsidian/plugins/onixgraph/`. Create the folder if it is not there.
 3. In Obsidian, go to **Settings → Community plugins** and turn on **OnixGraph**.
 4. Click the map icon in the ribbon, or run **OnixGraph: Open mind map** from the command palette.
 
@@ -214,6 +206,8 @@ If you would rather have `Enter` open the selected note, turn off **Create and r
 <br>
 
 In **Settings → OnixGraph → Hidden notes and folders**, add a filter by property, folder, name or tag. For a property such as `status`, pick a condition and type the value. Names and values from your vault are suggested as you type, and every filter shows how many items it reaches.
+
+Files and folders you excluded in **Settings → Files and links** stay out of the map too.
 
 </details>
 
@@ -314,6 +308,8 @@ It has touch gestures and a layout for small screens, tried so far in phone and 
 English and Brazilian Portuguese, following the language of Obsidian.
 
 ## Development
+
+You need [Node.js](https://nodejs.org) 22 or newer.
 
 ```bash
 npm install

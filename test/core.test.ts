@@ -1034,3 +1034,17 @@ test('settings from 1.3 keep looking the same, and views remember the look', () 
 	for (const key of ['skin', 'lines', 'backdrop', 'backdropSkin', 'regions', 'covers', 'sizeByCount'] as const) assert.ok(LOOK_KEYS.includes(key), key);
 	assert.ok(!(LOOK_KEYS as readonly string[]).includes('webCovers'));
 });
+
+test('a folder excluded in Obsidian leaves the map with everything inside', () => {
+	const app = vault({ Keep: { 'a.md': note() }, Attachments: { 'b.md': note(), Old: { 'c.md': note() } } });
+	// Obsidian compares the start of the path with what it stored, which ends in a slash.
+	(app as { metadataCache: { isUserIgnored?: (path: string) => boolean } }).metadataCache.isUserIgnored = (path) => path.startsWith('Attachments/');
+	const settings = hydrateSettings(null);
+	const index = new VaultIndex(app, settings);
+	index.rebuild();
+	assert.deepEqual(index.get('/')?.folders.map((folder) => folder.path), ['Keep']);
+	assert.equal(index.get('Attachments'), undefined);
+	settings.respectExcluded = false;
+	index.rebuild();
+	assert.deepEqual(index.get('/')?.folders.map((folder) => folder.path).sort(), ['Attachments', 'Keep']);
+});

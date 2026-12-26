@@ -19,9 +19,8 @@ export interface Theme {
 
 /** Resolves CSS variables to plain colors, whatever syntax the theme uses. */
 export function readTheme(container: HTMLElement, paletteVariables: string[]): Theme {
-	// Styled inline because Obsidian may load the plugin's stylesheet after opening the view.
+	// Empty, and gone before the next paint, so it never shows.
 	const probe = container.createDiv();
-	probe.setCssStyles({ position: 'absolute', visibility: 'hidden', fontFamily: 'var(--font-interface)' });
 	const canvas = createEl('canvas');
 	canvas.width = canvas.height = 1;
 	const ctx = canvas.getContext('2d', { willReadFrequently: true });
@@ -37,14 +36,16 @@ export function readTheme(container: HTMLElement, paletteVariables: string[]): T
 		return { rgb: [r, g, b], alpha: a / 255 };
 	};
 
+	const readFont = (variable: string, fallback: string): string => {
+		probe.setCssStyles({ fontFamily: `var(${variable})` });
+		return styles.fontFamily || fallback;
+	};
+
 	const dark = container.doc.body.hasClass('theme-dark');
 	const primary = read('--background-primary');
 	const text = read('--text-normal').rgb;
 	// Translucent themes leave the background see-through, so guess a solid one to blend with.
 	const background: RGB = primary.alpha > 0.5 ? primary.rgb : dark ? [28, 29, 34] : [250, 250, 250];
-	probe.setCssStyles({ fontFamily: 'var(--font-monospace)' });
-	const mono = styles.fontFamily || 'monospace';
-	probe.setCssStyles({ fontFamily: 'var(--font-interface)' });
 	const theme: Theme = {
 		dark: luminance(background) < luminance(text),
 		background,
@@ -54,8 +55,8 @@ export function readTheme(container: HTMLElement, paletteVariables: string[]): T
 		accent: read('--interactive-accent').rgb,
 		success: read('--color-green').rgb,
 		warning: read('--color-orange').rgb,
-		font: styles.fontFamily || 'sans-serif',
-		mono,
+		font: readFont('--font-interface', 'sans-serif'),
+		mono: readFont('--font-monospace', 'monospace'),
 		hasGround: false,
 		paletteFromTheme: paletteVariables.map((name) => toHex(read(name).rgb)),
 	};

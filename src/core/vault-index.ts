@@ -94,8 +94,14 @@ export class VaultIndex {
 		}
 	}
 
+	private isExcluded(file: TAbstractFile): boolean {
+		if (isUserIgnored(this.app, file.path)) return true;
+		// Obsidian keeps an excluded folder as "Folder/", which matches what is inside but not the folder itself.
+		return file instanceof TFolder && isUserIgnored(this.app, `${file.path}/`);
+	}
+
 	private isHidden(file: TAbstractFile): boolean {
-		if (this.settings.respectExcluded && isUserIgnored(this.app, file.path)) return true;
+		if (this.settings.respectExcluded && this.isExcluded(file)) return true;
 		if (this.rules.length === 0) return false;
 		const facts = factsFor(this.app, file);
 		return this.rules.some((rule) => matchesRule(rule, facts));
